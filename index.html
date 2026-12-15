@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>收云匣 · 把今天的天空，收进云里</title>
+<meta name="description" content="上传一张天空照片，选一朵最像的云，生成可以保存、可以送人的云票根。照片只在你的手机里处理，不上传。">
+<meta property="og:title" content="收云匣 · 今天，你看见哪朵云？">
+<meta property="og:description" content="把今天的天空，做成一张云票根。">
+<style>
+:root{--ink:#1e2f3d;--mut:#5a6976;--paper:#faf8f3;--accent:#c96f3b;--line:#ddd6c8}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#dfeaf2,#faf8f3 55%);color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:28px 18px 48px}
+h1{font-family:"Songti SC","STSong",serif;font-size:40px;margin:6px 0 4px;letter-spacing:.04em}
+.sub{color:var(--mut);margin:0 0 6px}.privacy{font-size:13px;color:var(--mut);margin:0 0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 28px rgba(30,47,61,.07)}
+.step{font-size:13px;color:var(--accent);font-weight:700;letter-spacing:.12em}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#fff;padding:10px 16px}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink);width:100%;padding:15px;font-size:17px}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button small{display:block;color:inherit;opacity:.65;font-size:12px;margin-top:2px}
+input[type=text]{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+canvas{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);display:none;background:var(--paper)}
+.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;padding:14px}
+#drop{border:1.5px dashed #b9c6cf;border-radius:14px;padding:26px;text-align:center;color:var(--mut);margin-top:12px;background:#f4f8fa}
+#drop img{max-width:100%;max-height:300px;border-radius:10px}
+.foot{text-align:center;color:var(--mut);font-size:13px;margin-top:22px;line-height:1.8}
+.lang{float:right}
+</style>
+</head>
+<body>
+<main>
+<button class="lang" id="langBtn">EN</button>
+<h1 id="tTitle">收云匣</h1>
+<p class="sub" id="tSub">把今天的天空，收进云里。</p>
+<p class="sub" id="tDiff" style="font-weight:700;color:var(--ink)">不是认云日记，是一张有编号的云展览票：收藏成馆，票面有谚语签，还能联名。</p>
+<p class="privacy" id="tPrivacy">照片只在你的手机里处理，不上传、不保存。生成不用分享解锁，票根直接归你。</p>
+
+<p class="sub" id="museum"></p>
+<section class="card">
+<div class="step">01</div>
+<div id="drop"><span id="tDrop">点这里，选一张你拍的天空</span></div>
+<input type="file" id="file" accept="image/*" hidden>
+</section>
+
+<section class="card">
+<div class="step">02</div>
+<p id="tPick" style="margin:8px 0 0">它最像哪一朵？点一个最像的。</p>
+<div class="chips" id="clouds"></div>
+<p style="margin:12px 0 0"><button id="aiProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline;padding:0">想让 AI 先猜 3 个候选吗？</button></p>
+</section>
+
+<section class="card">
+<div class="step">03</div>
+<p id="tTpl" style="margin:8px 0 0">选一个样子</p>
+<div class="chips" id="tpls"></div>
+<input type="text" id="toName" maxlength="12" placeholder="送给谁？（贺卡才用，可不填）">
+<div style="height:14px"></div>
+<button class="primary" id="gen">生成我的云票根</button>
+<div style="height:14px"></div>
+<canvas id="cv" width="1080" height="1350"></canvas>
+<div class="row" id="actions" style="display:none">
+<button id="save">保存图片</button>
+<button id="share">分享 / 送人</button>
+<button id="copyLink">复制同款链接</button>
+</div>
+<p id="msg" style="color:var(--mut);font-size:14px"></p>
+</section>
+
+<p class="foot"><button id="priceProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline">新模板包筹备中，看看价格</button></p>
+<p class="foot" id="tFoot">收藏和云图鉴，备案通过后在微信小程序「收云匣」。<br>今天，你看见哪朵云？</p>
+</main>
+<script>
+// 埋点：部署时把 endpoint 换成统计服务地址；为空时只记本地，不外发。
+window.SYC_ANALYTICS_ENDPOINT = "";
+const CLOUDS=[
+{id:"cirrus",name:"卷云",en:"Cirrus",no:"No.01",pick:"丝缕、羽毛",line:"天上钩钩云，地上雨淋淋。"},
+{id:"cirrocumulus",name:"卷积云",en:"Cirrocumulus",no:"No.02",pick:"鱼鳞、小颗粒",line:"鱼鳞天，不雨也风颠。"},
+{id:"cirrostratus",name:"卷层云",en:"Cirrostratus",no:"No.03",pick:"薄幕、太阳有光圈",line:"日晕三更雨，月晕午时风。"},
+{id:"altocumulus",name:"高积云",en:"Altocumulus",no:"No.04",pick:"羊群、鲤鱼斑",line:"天上鲤鱼斑，明日晒谷不用翻。"},
+{id:"altostratus",name:"高层云",en:"Altostratus",no:"No.05",pick:"灰幕、毛玻璃",line:"太阳只剩一个模糊亮斑。"},
+{id:"nimbostratus",name:"雨层云",en:"Nimbostratus",no:"No.06",pick:"灰布、雨下个不停",line:"天上灰布悬，雨丝定连绵。"},
+{id:"stratocumulus",name:"层积云",en:"Stratocumulus",no:"No.07",pick:"大团块、低空",line:"低空大团块排成片。"},
+{id:"stratus",name:"层云",en:"Stratus",no:"No.08",pick:"均匀、像雾",line:"久晴大雾阴，久阴大雾晴。"},
+{id:"cumulus",name:"积云",en:"Cumulus",no:"No.09",pick:"棉花团、底平",line:"馒头云，天气晴。"},
+{id:"cumulonimbus",name:"积雨云",en:"Cumulonimbus",no:"No.10",pick:"云山、顶上摊开",line:"云山高耸，顶展开成砧。"}];
+// 模板配方：id 进链接，别人点开一键同款。brand 槽位即联名展位（模板位+落款位），默认空。
+const TEMPLATES=[
+{id:"ticket",name:"展览票根",brand:"",paid:false,packPriceUSD:null},
+{id:"card",name:"贺卡送人",brand:"",paid:false,packPriceUSD:null},
+{id:"ticket-h",name:"横版票根",brand:"",paid:false,packPriceUSD:null},
+{id:"collab",name:"联名展位样张",brand:"品牌落款位",paid:false,packPriceUSD:null}];
+const q=new URLSearchParams(location.search);
+let lang=q.get("lang")==="en"?"en":"zh";
+let cloud=CLOUDS.find(c=>c.id===q.get("c"))||CLOUDS[8];
+let tpl=TEMPLATES.find(t=>t.id===q.get("t"))||TEMPLATES[0];
+let img=null, blobUrl="";
+const $=id=>document.getElementById(id);
+function track(ev,extra){
+  const rec={ev,t:Date.now(),lang,cloud:cloud.id,tpl:tpl.id,from:q.get("from")||"",utm:q.get("utm_source")||"",...(extra||{})};
+  try{const k="syc_events";const a=JSON.parse(localStorage.getItem(k)||"[]");a.push(rec);localStorage.setItem(k,JSON.stringify(a.slice(-500)));}catch(e){}
+  if(window.SYC_ANALYTICS_ENDPOINT&&navigator.sendBeacon)
+    navigator.sendBeacon(window.SYC_ANALYTICS_ENDPOINT,JSON.stringify(rec));
+}
+function recipeLink(from){
+  const u=new URL(location.href.split("?")[0]);
+  u.searchParams.set("t",tpl.id);u.searchParams.set("c",cloud.id);
+  if(from)u.searchParams.set("from",from);
+  if(lang==="en")u.searchParams.set("lang","en");
+  return u.toString();
+}
+function renderChips(){
+  $("clouds").innerHTML=CLOUDS.map(c=>
+    `<button data-c="${c.id}" class="${c.id===cloud.id?"on":""}">${c.name}<small>${c.pick}</small></button>`).join("");
+  $("tpls").innerHTML=TEMPLATES.map(t=>
+    `<button data-t="${t.id}" class="${t.id===tpl.id?"on":""}">${t.name}</button>`).join("");
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cloud=CLOUDS.find(c=>c.id===b.dataset.c);renderChips();track("pick_cloud");});
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tpl=TEMPLATES.find(t=>t.id===b.dataset.t);renderChips();track("pick_template");});
+}
+$("drop").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const url=URL.createObjectURL(f); const im=new Image();
+  im.onload=()=>{img=im;$("drop").innerHTML="";const p=document.createElement("img");p.src=url;$("drop").appendChild(p);track("upload");};
+  im.src=url;
+};
+
+function museum(){try{return JSON.parse(localStorage.getItem("syc_museum")||"{}");}catch(e){return{};}}
+function serialNo(){
+  const d=new Date(),ymd=""+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+  let n=1;try{n=(+localStorage.getItem("syc_serial_"+ymd)||0)+1;localStorage.setItem("syc_serial_"+ymd,n);}catch(e){}
+  return "SYC-"+ymd+"-"+String(n).padStart(3,"0");
+}
+function renderMuseum(){
+  const m=museum(),c=Object.keys(m).length;
+  $("museum").textContent=lang==="en"?("Your sky museum: "+c+" / 10 cloud genera collected. Each ticket is numbered and dated.")
+    :("你的云图鉴馆：已收 "+c+" / 10 种云。每张票根都有编号和日期，收满十种成馆。");
+}
+function wrap(ctx,text,x,y,maxW,lh,maxLines){
+  let line="",n=0;
+  for(const ch of text){
+    if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,y+n*lh);line=ch;n++;if(n>=maxLines)return;}
+    else line+=ch;
+  }
+  if(line&&n<maxLines)ctx.fillText(line,x,y+n*lh);
+}
+function draw(){
+  const cv=$("cv"),ctx=cv.getContext("2d");
+  if(tpl.id==="ticket-h")return drawLandscape(cv,ctx);
+  cv.width=1080;cv.height=1350;
+  const W=1080,H=1350;
+  ctx.fillStyle="#faf8f3";ctx.fillRect(0,0,W,H);
+  const photoH=tpl.id==="card"?760:690;
+  if(img){
+    const s=Math.max(W/img.width,photoH/img.height),dw=img.width*s,dh=img.height*s;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,W,photoH);ctx.clip();
+    ctx.drawImage(img,(W-dw)/2,(photoH-dh)/2,dw,dh);ctx.restore();
+  }else{
+    const g=ctx.createLinearGradient(0,0,0,photoH);
+    g.addColorStop(0,"#7fb2d9");g.addColorStop(1,"#e8f1f6");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,photoH);
+    ctx.fillStyle="rgba(255,255,255,.9)";
+    [[300,240,150],[470,200,190],[660,250,140]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();});
+  }
+  ctx.fillStyle="rgba(30,47,61,.55)";ctx.fillRect(48,44,340,58);
+  ctx.fillStyle="#fff";ctx.font="32px sans-serif";ctx.textAlign="left";
+  ctx.fillText(tpl.id==="card"?"收云匣 · 云贺卡":"收云匣 · 展览票",72,84);
+  if(tpl.id==="ticket"||tpl.id==="collab"){
+    ctx.strokeStyle="#b4bec6";ctx.setLineDash([10,12]);ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(48,742);ctx.lineTo(W-48,742);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#edeae2";
+    ctx.beginPath();ctx.arc(0,742,30,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(W,742,30,0,7);ctx.fill();
+  }
+  const y0=photoH+150, date=new Date().toISOString().slice(0,10);
+  ctx.fillStyle="#1e2f3d";ctx.font='700 104px "Songti SC","STSong",serif';
+  ctx.fillText(cloud.name,72,y0);
+  ctx.font="34px sans-serif";ctx.fillStyle="#5a6976";
+  ctx.fillText(`${cloud.no} · ${cloud.en} · ${date}`,76,y0+58);
+  ctx.fillStyle="#c96f3b";ctx.fillRect(76,y0+88,110,6);
+  ctx.fillStyle="#1e2f3d";ctx.font='700 50px "Songti SC","STSong",serif';
+  wrap(ctx,cloud.line,72,y0+168,W-180,64,2);
+  const to=$("toName").value.trim();
+  ctx.font="36px sans-serif";ctx.fillStyle="#5a6976";
+  if(tpl.id==="card")ctx.fillText(to?`送给${to}：今天的天空，分你一半。`:"今天的天空，分你一半。",72,y0+320,W-180);
+  ctx.font="32px sans-serif";
+  ctx.fillText("收云匣 · 把今天的天空，收进云里。",72,H-92,W-360);
+  // 联名展位：品牌落款位（右下），无联名时只放同款配方码
+  ctx.textAlign="right";ctx.fillStyle="#c96f3b";ctx.font='700 34px "Songti SC","STSong",serif';
+  ctx.fillText(tpl.brand||("同款配方 "+tpl.id+"·"+cloud.id),W-72,H-92);
+  ctx.font="26px sans-serif";ctx.fillStyle="#8a97a3";
+  ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",W-72,H-48);
+  ctx.textAlign="left";
+  cv.style.display="block";$("actions").style.display="flex";
+  cv.toBlob(b=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);},"image/png");
+}
+
+function drawLandscape(cv,ctx){
+  const W=1350,H=1080;cv.width=W;cv.height=H;
+  ctx.fillStyle="#faf8f3";ctx.fillRect(0,0,W,H);
+  const pw=820;
+  if(img){const s=Math.max(pw/img.width,H/img.height),dw=img.width*s,dh=img.height*s;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,pw,H);ctx.clip();
+    ctx.drawImage(img,(pw-dw)/2,(H-dh)/2,dw,dh);ctx.restore();}
+  else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#7fb2d9");g.addColorStop(1,"#e8f1f6");
+    ctx.fillStyle=g;ctx.fillRect(0,0,pw,H);ctx.fillStyle="rgba(255,255,255,.9)";
+    [[260,420,150],[450,360,190],[620,440,140]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();});}
+  ctx.fillStyle="rgba(30,47,61,.55)";ctx.fillRect(48,44,340,58);
+  ctx.fillStyle="#fff";ctx.font="32px sans-serif";ctx.textAlign="left";
+  ctx.fillText("收云匣 · 展览票",72,84);
+  ctx.strokeStyle="#b4bec6";ctx.setLineDash([10,12]);ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(pw,48);ctx.lineTo(pw,H-48);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#edeae2";
+  ctx.beginPath();ctx.arc(pw,0,30,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(pw,H,30,0,7);ctx.fill();
+  const x=pw+56,date=new Date().toISOString().slice(0,10);
+  ctx.fillStyle="#1e2f3d";ctx.font='700 92px "Songti SC","STSong",serif';
+  ctx.fillText(cloud.name,x,220,W-x-48);
+  ctx.font="30px sans-serif";ctx.fillStyle="#5a6976";
+  ctx.fillText(cloud.no+" · "+date,x,282,W-x-48);
+  ctx.fillText(cloud.en,x,330,W-x-48);
+  ctx.fillStyle="#c96f3b";ctx.fillRect(x,362,110,6);
+  ctx.fillStyle="#1e2f3d";ctx.font='700 44px "Songti SC","STSong",serif';
+  wrap(ctx,cloud.line,x,452,W-x-56,58,4);
+  ctx.font="28px sans-serif";ctx.fillStyle="#5a6976";
+  wrap(ctx,"收云匣 · 把今天的天空，收进云里。",x,H-150,W-x-56,40,3);
+  ctx.fillStyle="#c96f3b";ctx.font='700 28px "Songti SC","STSong",serif';
+  ctx.fillText("同款配方 "+tpl.id+"·"+cloud.id,x,H-56,W-x-56);
+  ctx.font="24px sans-serif";ctx.fillStyle="#8a97a3";
+  ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",x,H-110,W-x-56);
+  cv.style.display="block";$("actions").style.display="flex";
+  cv.toBlob(b=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);},"image/png");
+}
+$("gen").onclick=()=>{window._serial=serialNo();try{const m=museum();m[cloud.id]=new Date().toISOString().slice(0,10);localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){}renderMuseum();draw();track("generate",{hasPhoto:!!img});$("msg").textContent=img?"做好了。保存或直接送人，都不用先分享。":"先用示例天空做好了，选一张你的照片会更像你的今天。";};
+$("save").onclick=()=>{const a=document.createElement("a");a.href=blobUrl;a.download="收云匣-"+cloud.name+".png";a.click();track("save");};
+$("share").onclick=async()=>{
+  track("share_click");
+  const text=`今天收到的云，${cloud.name}。${cloud.line}你也做一张：${recipeLink("share")}`;
+  try{
+    const blob=await(await fetch(blobUrl)).blob();
+    const file=new File([blob],"收云匣-"+cloud.name+".png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});track("share_done");return;}
+    if(navigator.share){await navigator.share({text,url:recipeLink("share")});track("share_done");return;}
+    throw 0;
+  }catch(e){await navigator.clipboard.writeText(text).catch(()=>{});$("msg").textContent="分享文案和同款链接已复制，粘贴发出去就行。";track("share_copy");}
+};
+$("copyLink").onclick=async()=>{await navigator.clipboard.writeText(recipeLink("copy")).catch(()=>{});$("msg").textContent="同款链接已复制。别人点开就是这个模板、这朵云，换上自己的照片。";track("copy_recipe");};
+$("aiProbe").onclick=()=>{track("ai_probe_click");$("msg").textContent=lang==="en"?"Noted. If enough people want it, AI will suggest 3 candidates first.":"记下了。想要的人够多，下版就让 AI 先猜 3 个候选，你再确认。";};
+$("priceProbe").onclick=()=>{track("price_click",{price:lang==="en"?"USD0.99-2.99":"CNY3-9"});$("msg").textContent=lang==="en"?"Template packs $0.99-2.99, Plus $19.99 coming. Free templates stay free.":"新模板包筹备中（3-9 元/套），已免费的模板永远免费。";};
+$("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh";applyLang();};
+function applyLang(){
+  const en=lang==="en";
+  $("langBtn").textContent=en?"中文":"EN";
+  $("tTitle").textContent=en?"Cloud Cabinet":"收云匣";
+  $("tSub").textContent=en?"Keep today's sky, in a cloud.":"把今天的天空，收进云里。";
+  $("tDiff").textContent=en?"Not a cloud diary. A numbered sky exhibition ticket: collect all ten genera into your museum, each ticket carries a sky proverb, and brands can co-sign it.":"不是认云日记，是一张有编号的云展览票：收藏成馆，票面有谚语签，还能联名。";
+  renderMuseum();
+  $("tPrivacy").textContent=en?"Your photo is processed on your phone only. Nothing is uploaded. No share-to-unlock.":"照片只在你的手机里处理，不上传、不保存。生成不用分享解锁，票根直接归你。";
+  $("tDrop").textContent=en?"Tap to choose a sky photo you took":"点这里，选一张你拍的天空";
+  $("tPick").textContent=en?"Which cloud does it look like most?":"它最像哪一朵？点一个最像的。";
+  $("tTpl").textContent=en?"Pick a style":"选一个样子";
+  $("gen").textContent=en?"Make my cloud ticket":"生成我的云票根";
+  $("save").textContent=en?"Save image":"保存图片";
+  $("share").textContent=en?"Share / send":"分享 / 送人";
+  $("copyLink").textContent=en?"Copy same-style link":"复制同款链接";
+  $("tFoot").innerHTML=en?"Collection and cloud atlas live in the WeChat mini program 收云匣.<br>Which cloud did you see today?":"收藏和云图鉴，备案通过后在微信小程序「收云匣」。<br>今天，你看见哪朵云？";
+}
+renderChips();applyLang();
+track("page_view",{recipe:!!(q.get("t")||q.get("c"))});
+if(q.get("from"))track("share_return");
+</script>
+</body>
+</html>
