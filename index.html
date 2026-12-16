@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>收云匣 · 把今天的天空，收进云里</title>
-<meta name="description" content="上传一张天空照片，选一朵最像的云，生成可以保存、可以送人的云票根。照片只在你的手机里处理，不上传。">
+<meta name="description" content="上传一张天空照片，选最像的云，做一张可以保存、可以送人的云票根。照片不上传。">
 <meta property="og:title" content="收云匣 · 今天，你看见哪朵云？">
 <meta property="og:description" content="把今天的天空，做成一张云票根。">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="60826d06-14e7-4e9e-b874-6fd3fb57dce1"></script>
@@ -69,55 +69,55 @@ section.card{animation:fadeUp .7s ease both}
 <div class="cloud" style="width:340px;height:84px;left:8%;top:26%"></div>
 <div class="cloud" style="width:240px;height:62px;left:46%;top:44%;opacity:.75;animation-delay:-6s"></div>
 <div class="tearbar"><div><div style="font:11px ui-monospace,monospace;letter-spacing:.2em;color:#8a7a5c">收云匣 · 云票根</div>
-<h1 id="heroTitle">今天的天空，收进匣里。</h1>
-<p style="margin:8px 0 0;color:#6b6557">拍一朵云，领一张有编号的票根。</p></div>
+<h1 id="heroTitle">把今天的天空，收进云里。</h1>
+<p style="margin:8px 0 0;color:#6b6557">拍一张天空，做成你的云票根。</p></div>
 <button class="btn" id="heroBtn">收一朵云</button></div>
 </header>
 <nav class="modules wide-note">
-<button class="on" id="modCloud">云 · 54</button>
-<button disabled title="第二版">雾 · 筹备中</button>
-<button disabled title="第二版">光学现象 · 筹备中</button>
+<button class="on" id="modCloud">云（54 种）</button>
+<button disabled>雾（还没做好）</button>
+<button disabled>天空光影（还没做好）</button>
 </nav>
 <button class="lang" id="langBtn">EN</button>
 <h1 id="tTitle">收云匣</h1>
 <p class="sub" id="tSub">把今天的天空，收进云里。</p>
-<p class="sub" id="tDiff" style="font-weight:700;color:var(--ink)">不是认云日记，是一张有编号的云展览票：收藏成馆，票面有谚语签，还能联名。</p>
-<p class="privacy" id="tPrivacy">照片只在你的手机里处理，不上传、不保存。生成不用分享解锁，票根直接归你。</p>
+<p class="sub" id="tDiff" style="font-weight:700;color:var(--ink)">上传一张你拍的天空，选最像的那朵云，就能做一张属于今天的云票根，上面有云的名字和编号。</p>
+<p class="privacy" id="tPrivacy">照片只在你的手机里用，不上传。做好的票根直接保存，不用先分享。</p>
 
 <p class="sub" id="museum"></p>
 <section class="card">
 <div class="step">01</div>
-<div id="drop"><span id="tDrop">点这里，选一张你拍的天空</span></div>
+<div id="drop"><span id="tDrop">选一张你拍的天空照片</span></div>
 <input type="file" id="file" accept="image/*" hidden>
 </section>
 
 <section class="card">
 <div class="step">02</div>
-<p id="tPick" style="margin:8px 0 0">它最像哪一朵？点一个最像的。</p>
+<p id="tPick" style="margin:8px 0 0">照片里的云，最像哪一种？</p>
 <div class="chips" id="clouds"></div>
-<p style="margin:12px 0 0"><button id="aiProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline;padding:0">想让 AI 先猜 3 个候选吗？</button></p>
+<p style="margin:12px 0 0"><button id="aiProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline;padding:0">以后想让它先帮你挑 3 个最像的吗？</button></p>
 </section>
 
 <section class="card">
 <div class="step">03</div>
-<p id="tTpl" style="margin:8px 0 0">选一个样子</p>
+<p id="tTpl" style="margin:8px 0 0">选票根的样子</p>
 <div class="chips" id="tpls"></div>
-<input type="text" id="toName" maxlength="12" placeholder="送给谁？（贺卡才用，可不填）">
+<input type="text" id="toName" maxlength="12" placeholder="送给谁？可不填">
 <div style="height:14px"></div>
-<button class="primary" id="gen">生成我的云票根</button>
+<button class="primary" id="gen">做我的云票根</button>
 <div style="height:14px"></div>
 <div id="cvWrap"><canvas id="cv" width="1080" height="1350"></canvas><div id="veil"></div></div>
 <div class="row" id="actions" style="display:none">
-<button id="save">保存图片</button>
-<button id="share">分享 / 送人</button>
-<button id="copyLink">复制同款链接</button>
+<button id="save">保存票根</button>
+<button id="share">分享给朋友</button>
+<button id="copyLink">复制链接，朋友点开做同款</button>
 </div>
-<div class="share2"><button id="shareTicket">票根分享</button><button disabled title="第二版">画作分享 · 第二版</button></div>
+<div class="share2"><button id="shareTicket">分享票根</button><button disabled>在天空上画画（还没做好）</button></div>
 <p id="msg" style="color:var(--mut);font-size:14px"></p>
 </section>
 
-<p class="foot"><button id="priceProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline">新模板包筹备中，看看价格</button></p>
-<p class="foot" id="tFoot">收藏和云图鉴，备案通过后在微信小程序「收云匣」。<br>今天，你看见哪朵云？</p>
+<p class="foot"><button id="priceProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline">以后会有更多票根样子，看看价格</button></p>
+<p class="foot" id="tFoot">以后在微信小程序「收云匣」里，还能把收到的云都存起来。<br>今天，你看见哪朵云？</p>
 </main>
 <script>
 // 埋点：Umami Cloud（2026-12-16 接入，lee 拍板网页探针重新计 7 天）。只记事件名与云种/模板/语言，不带照片与个人信息。
@@ -134,10 +134,10 @@ const CLOUDS=[
 {id:"cumulonimbus",name:"积雨云",en:"Cumulonimbus",no:"No.10",pick:"云山、顶上摊开",line:"云山高耸，顶展开成砧。"}];
 // 模板配方：id 进链接，别人点开一键同款。brand 槽位即联名展位（模板位+落款位），默认空。
 const TEMPLATES=[
-{id:"ticket",name:"展览票根",brand:"",paid:false,packPriceUSD:null},
-{id:"card",name:"贺卡送人",brand:"",paid:false,packPriceUSD:null},
-{id:"ticket-h",name:"横版票根",brand:"",paid:false,packPriceUSD:null},
-{id:"collab",name:"联名展位样张",brand:"品牌落款位",paid:false,packPriceUSD:null}];
+{id:"ticket",name:"竖版票根",en:"Portrait ticket",brand:"",paid:false,packPriceUSD:null},
+{id:"card",name:"贺卡",en:"Card",brand:"",paid:false,packPriceUSD:null},
+{id:"ticket-h",name:"横版票根",en:"Landscape ticket",brand:"",paid:false,packPriceUSD:null},
+{id:"collab",name:"品牌合作样张",en:"Brand sample",brand:"",paid:false,packPriceUSD:null}];
 const q=new URLSearchParams(location.search);
 let lang=q.get("lang")==="en"?"en":"zh";
 let cloud=CLOUDS.find(c=>c.id===q.get("c"))||CLOUDS[8];
@@ -160,7 +160,7 @@ function renderChips(){
   $("clouds").innerHTML=CLOUDS.map(c=>
     `<button data-c="${c.id}" class="${c.id===cloud.id?"on":""}">${c.name}<small>${c.pick}</small></button>`).join("");
   $("tpls").innerHTML=TEMPLATES.map(t=>
-    `<button data-t="${t.id}" class="${t.id===tpl.id?"on":""}">${t.name}</button>`).join("");
+    `<button data-t="${t.id}" class="${t.id===tpl.id?"on":""}">${lang==="en"?(t.en||t.name):t.name}</button>`).join("");
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cloud=CLOUDS.find(c=>c.id===b.dataset.c);renderChips();track("pick_cloud");});
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tpl=TEMPLATES.find(t=>t.id===b.dataset.t);renderChips();track("pick_template");});
 }
@@ -180,8 +180,8 @@ function serialNo(){
 }
 function renderMuseum(){
   const m=museum(),c=Object.keys(m).length;
-  $("museum").textContent=lang==="en"?("Your sky museum: "+c+" / 10 cloud genera collected. Each ticket is numbered and dated.")
-    :("你的云图鉴馆：已收 "+c+" / 10 种云。每张票根都有编号和日期，收满十种成馆。");
+  $("museum").textContent=lang==="en"?("You have collected "+c+" of 10 cloud types.")
+    :("你已经收了 "+c+"/10 种云。");
 }
 function wrap(ctx,text,x,y,maxW,lh,maxLines){
   let line="",n=0;
@@ -208,7 +208,7 @@ function drawQR(ctx,x,y,size){
   ctx.fillStyle="#fff";ctx.fillRect(x-8,y-8,size+16,size+16);
   if(qrImg)ctx.drawImage(qrImg,x,y,size,size);
   ctx.fillStyle="#5a6976";ctx.font="26px sans-serif";ctx.textAlign="center";
-  ctx.fillText("扫码收一朵",x+size/2,y+size+42);ctx.textAlign="left";
+  ctx.fillText(lang==="en"?"Scan to collect a cloud":"扫码收一朵",x+size/2,y+size+42);ctx.textAlign="left";
 }
 function draw(){
   const cv=$("cv"),ctx=cv.getContext("2d");
@@ -246,12 +246,12 @@ function draw(){
   wrap(ctx,cloud.line,72,y0+168,W-180,64,2);
   const to=$("toName").value.trim();
   ctx.font="36px sans-serif";ctx.fillStyle="#5a6976";
-  if(tpl.id==="card")ctx.fillText(to?`送给${to}：今天的天空，分你一半。`:"今天的天空，分你一半。",72,y0+320,W-180);
+  if(tpl.id==="card")ctx.fillText(lang==="en"?(to?`For ${to}: today's sky, half of it is yours.`:"Today's sky, half of it is yours."):(to?`送给${to}：今天的天空，分你一半。`:"今天的天空，分你一半。"),72,y0+320,W-180);
   ctx.font="32px sans-serif";
-  ctx.fillText("收云匣 · 云票根",72,H-92,W-360);
+  ctx.fillText(lang==="en"?"Cloud Cabinet · Cloud Ticket":"收云匣 · 云票根",72,H-92,W-360);
   // 联名展位：品牌落款位（右下），无联名时只放同款配方码
   ctx.textAlign="right";ctx.fillStyle="#c96f3b";ctx.font='700 34px "Songti SC","STSong",serif';
-  ctx.fillText(tpl.brand||("同款配方 "+tpl.id+"·"+cloud.id),W-72,H-92);
+  ctx.fillText(tpl.brand||"",W-72,H-92);
   ctx.font="26px sans-serif";ctx.fillStyle="#8a97a3";
   ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",W-72,H-48);
   ctx.textAlign="left";
@@ -286,47 +286,59 @@ function drawLandscape(cv,ctx){
   ctx.fillStyle="#1e2f3d";ctx.font='700 44px "Songti SC","STSong",serif';
   wrap(ctx,cloud.line,x,452,W-x-56,58,4);
   ctx.font="28px sans-serif";ctx.fillStyle="#5a6976";
-  wrap(ctx,"收云匣 · 云票根",x,H-150,W-x-56,40,3);
+  wrap(ctx,lang==="en"?"Cloud Cabinet · Cloud Ticket":"收云匣 · 云票根",x,H-150,W-x-56,40,3);
   ctx.fillStyle="#c96f3b";ctx.font='700 28px "Songti SC","STSong",serif';
-  ctx.fillText("同款配方 "+tpl.id+"·"+cloud.id,x,H-56,W-x-56);
+  ctx.fillText("",x,H-56,W-x-56);
   ctx.font="24px sans-serif";ctx.fillStyle="#8a97a3";
   ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",x,H-110,W-x-56);
   cv.style.display="block";$("actions").style.display="flex";
   cv.toBlob(b=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);},"image/png");
 }
-$("gen").onclick=()=>{window._serial=serialNo();try{const m=museum();m[cloud.id]=new Date().toISOString().slice(0,10);localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){}renderMuseum();draw();track("generate",{hasPhoto:!!img});$("msg").textContent=img?"做好了。保存或直接送人，都不用先分享。":"先用示例天空做好了，选一张你的照片会更像你的今天。";};
+$("gen").onclick=()=>{window._serial=serialNo();try{const m=museum();m[cloud.id]=new Date().toISOString().slice(0,10);localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){}renderMuseum();draw();track("generate",{hasPhoto:!!img});$("msg").textContent=lang==="en"?(img?"Done. Save it or send it to a friend.":"This is a sample sky. Use your own photo to make it today's cloud."):(img?"做好了，保存下来或发给朋友都可以。":"这是示例天空。换上你拍的照片，就是你今天的云。");};
 $("save").onclick=()=>{const a=document.createElement("a");a.href=blobUrl;a.download="收云匣-"+cloud.name+".png";a.click();track("save");};
 $("share").onclick=async()=>{
   track("share_click");
-  const text=`今天收到的云，${cloud.name}。${cloud.line}你也做一张：${recipeLink("share")}`;
+  const text=lang==="en"?`I collected a ${cloud.en} today. Make yours: ${recipeLink("share")}`:`我今天收到一朵${cloud.name}。${cloud.line}你也做一张：${recipeLink("share")}`;
   try{
     const blob=await(await fetch(blobUrl)).blob();
     const file=new File([blob],"收云匣-"+cloud.name+".png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});track("share_done");return;}
     if(navigator.share){await navigator.share({text,url:recipeLink("share")});track("share_done");return;}
     throw 0;
-  }catch(e){await navigator.clipboard.writeText(text).catch(()=>{});$("msg").textContent="分享文案和同款链接已复制，粘贴发出去就行。";track("share_copy");}
+  }catch(e){await navigator.clipboard.writeText(text).catch(()=>{});$("msg").textContent=lang==="en"?"Copied. Paste it to share.":"已复制，粘贴发给朋友就行。";track("share_copy");}
 };
-$("copyLink").onclick=async()=>{await navigator.clipboard.writeText(recipeLink("copy")).catch(()=>{});$("msg").textContent="同款链接已复制。别人点开就是这个模板、这朵云，换上自己的照片。";track("copy_recipe");};
-$("aiProbe").onclick=()=>{track("ai_probe_click");$("msg").textContent=lang==="en"?"Noted. If enough people want it, AI will suggest 3 candidates first.":"记下了。想要的人够多，下版就让 AI 先猜 3 个候选，你再确认。";};
-$("priceProbe").onclick=()=>{track("price_click",{price:lang==="en"?"USD0.99-2.99":"CNY3-9"});$("msg").textContent=lang==="en"?"Template packs $0.99-2.99, Plus $19.99 coming. Free templates stay free.":"新模板包筹备中（3-9 元/套），已免费的模板永远免费。";};
+$("copyLink").onclick=async()=>{await navigator.clipboard.writeText(recipeLink("copy")).catch(()=>{});$("msg").textContent=lang==="en"?"Link copied. Friends can open it and make theirs with their own photo.":"链接已复制。朋友点开，换上自己的照片就能做同款。";track("copy_recipe");};
+$("aiProbe").onclick=()=>{track("ai_probe_click");$("msg").textContent=lang==="en"?"Noted. If enough people want it, we will build it.":"记下了。想要的人多，我们就做这个功能。";};
+$("priceProbe").onclick=()=>{track("price_click",{price:lang==="en"?"USD0.99-2.99":"CNY3-9"});$("msg").textContent=lang==="en"?"More styles are in the works, about $0.99–2.99 a pack. What is free now stays free.":"更多样子还在做，大约 3–9 元一套。现在免费的，以后也免费。";};
 $("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh";applyLang();};
 function applyLang(){
   const en=lang==="en";
   $("langBtn").textContent=en?"中文":"EN";
   $("tTitle").textContent=en?"Cloud Cabinet":"收云匣";
-  $("tSub").textContent=en?"Keep today's sky, in a cloud.":"把今天的天空，收进云里。";
-  $("tDiff").textContent=en?"Not a cloud diary. A numbered sky exhibition ticket: collect all ten genera into your museum, each ticket carries a sky proverb, and brands can co-sign it.":"不是认云日记，是一张有编号的云展览票：收藏成馆，票面有谚语签，还能联名。";
+  $("tSub").textContent=en?"Keep today's sky in a cloud.":"把今天的天空，收进云里。";
+  $("heroTitle").textContent=en?"Keep today's sky in a cloud.":"把今天的天空，收进云里。";
+  document.querySelector("#hero p").textContent=en?"Turn a sky photo into your cloud ticket.":"拍一张天空，做成你的云票根。";
+  $("heroBtn").textContent=en?"Collect a cloud":"收一朵云";
+  $("modCloud").textContent=en?"Clouds (54)":"云（54 种）";
+  document.querySelectorAll(".modules button")[1].textContent=en?"Fog (coming later)":"雾（还没做好）";
+  document.querySelectorAll(".modules button")[2].textContent=en?"Sky light (coming later)":"天空光影（还没做好）";
+  $("aiProbe").textContent=en?"Want it to suggest 3 likely clouds first, later on?":"以后想让它先帮你挑 3 个最像的吗？";
+  $("toName").placeholder=en?"Who is it for? Optional":"送给谁？可不填";
+  $("shareTicket").textContent=en?"Share ticket":"分享票根";
+  document.querySelector(".share2 button[disabled]").textContent=en?"Draw on your sky (coming later)":"在天空上画画（还没做好）";
+  $("priceProbe").textContent=en?"More ticket styles are coming, see prices":"以后会有更多票根样子，看看价格";
+  renderChips();
+  $("tDiff").textContent=en?"Upload a sky photo, pick the cloud it looks like most, and make a ticket for today, with the cloud's name and a number.":"上传一张你拍的天空，选最像的那朵云，就能做一张属于今天的云票根，上面有云的名字和编号。";
   renderMuseum();
-  $("tPrivacy").textContent=en?"Your photo is processed on your phone only. Nothing is uploaded. No share-to-unlock.":"照片只在你的手机里处理，不上传、不保存。生成不用分享解锁，票根直接归你。";
-  $("tDrop").textContent=en?"Tap to choose a sky photo you took":"点这里，选一张你拍的天空";
-  $("tPick").textContent=en?"Which cloud does it look like most?":"它最像哪一朵？点一个最像的。";
-  $("tTpl").textContent=en?"Pick a style":"选一个样子";
-  $("gen").textContent=en?"Make my cloud ticket":"生成我的云票根";
+  $("tPrivacy").textContent=en?"Your photo stays on your phone. Nothing is uploaded. Save your ticket right away, no sharing required.":"照片只在你的手机里用，不上传。做好的票根直接保存，不用先分享。";
+  $("tDrop").textContent=en?"Choose a sky photo you took":"选一张你拍的天空照片";
+  $("tPick").textContent=en?"Which cloud does your photo look like most?":"照片里的云，最像哪一种？";
+  $("tTpl").textContent=en?"Pick a ticket style":"选票根的样子";
+  $("gen").textContent=en?"Make my cloud ticket":"做我的云票根";
   $("save").textContent=en?"Save image":"保存图片";
   $("share").textContent=en?"Share / send":"分享 / 送人";
   $("copyLink").textContent=en?"Copy same-style link":"复制同款链接";
-  $("tFoot").innerHTML=en?"Collection and cloud atlas live in the WeChat mini program 收云匣.<br>Which cloud did you see today?":"收藏和云图鉴，备案通过后在微信小程序「收云匣」。<br>今天，你看见哪朵云？";
+  $("tFoot").innerHTML=en?"Later, the WeChat mini program 收云匣 will keep every cloud you collect.<br>Which cloud did you see today?":"以后在微信小程序「收云匣」里，还能把收到的云都存起来。<br>今天，你看见哪朵云？";
 }
 $("heroBtn").onclick=()=>document.querySelector("section.card").scrollIntoView({behavior:"smooth"});
 $("shareTicket").onclick=()=>$("share").click();
@@ -336,7 +348,7 @@ function tearIn(){const cv=$("cv");cv.classList.remove("tearing");void cv.offset
     for(let i=0;i<9;i++){const p=document.createElement("div");p.className="puff";
       p.style.cssText=`width:${180+Math.random()*160}px;height:${70+Math.random()*50}px;left:${Math.random()*70}%;top:${Math.random()*72}%`;
       veil.appendChild(p);}
-    const h=document.createElement("div");h.className="hint";h.textContent="拉开这朵云，看看里面";veil.appendChild(h);
+    const h=document.createElement("div");h.className="hint";h.textContent=lang==="en"?"Pull the cloud open and see what is inside":"拉开云，看看里面藏了什么";veil.appendChild(h);
     let down=false,sx=0;
     veil.onpointerdown=e=>{down=true;sx=e.clientX;veil.setPointerCapture(e.pointerId);};
     veil.onpointermove=e=>{if(!down)return;const dx=e.clientX-sx;
