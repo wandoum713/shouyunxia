@@ -7,6 +7,7 @@
 <meta name="description" content="上传一张天空照片，选一朵最像的云，生成可以保存、可以送人的云票根。照片只在你的手机里处理，不上传。">
 <meta property="og:title" content="收云匣 · 今天，你看见哪朵云？">
 <meta property="og:description" content="把今天的天空，做成一张云票根。">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="60826d06-14e7-4e9e-b874-6fd3fb57dce1"></script>
 <style>
 :root{--ink:#1e2f3d;--mut:#5a6976;--paper:#faf8f3;--accent:#c96f3b;--line:#ddd6c8}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#dfeaf2,#faf8f3 55%);color:var(--ink)}
@@ -72,8 +73,7 @@ canvas{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);di
 <p class="foot" id="tFoot">收藏和云图鉴，备案通过后在微信小程序「收云匣」。<br>今天，你看见哪朵云？</p>
 </main>
 <script>
-// 埋点：部署时把 endpoint 换成统计服务地址；为空时只记本地，不外发。
-window.SYC_ANALYTICS_ENDPOINT = "";
+// 埋点：Umami Cloud（2026-12-16 接入，lee 拍板网页探针重新计 7 天）。只记事件名与云种/模板/语言，不带照片与个人信息。
 const CLOUDS=[
 {id:"cirrus",name:"卷云",en:"Cirrus",no:"No.01",pick:"丝缕、羽毛",line:"天上钩钩云，地上雨淋淋。"},
 {id:"cirrocumulus",name:"卷积云",en:"Cirrocumulus",no:"No.02",pick:"鱼鳞、小颗粒",line:"鱼鳞天，不雨也风颠。"},
@@ -100,8 +100,7 @@ const $=id=>document.getElementById(id);
 function track(ev,extra){
   const rec={ev,t:Date.now(),lang,cloud:cloud.id,tpl:tpl.id,from:q.get("from")||"",utm:q.get("utm_source")||"",...(extra||{})};
   try{const k="syc_events";const a=JSON.parse(localStorage.getItem(k)||"[]");a.push(rec);localStorage.setItem(k,JSON.stringify(a.slice(-500)));}catch(e){}
-  if(window.SYC_ANALYTICS_ENDPOINT&&navigator.sendBeacon)
-    navigator.sendBeacon(window.SYC_ANALYTICS_ENDPOINT,JSON.stringify(rec));
+  (function send(n){try{if(window.umami&&window.umami.track){window.umami.track(ev,{lang,cloud:cloud.id,tpl:tpl.id});return;}}catch(e){}if(n<20)setTimeout(()=>send(n+1),250);})(0);
 }
 function recipeLink(from){
   const u=new URL(location.href.split("?")[0]);
