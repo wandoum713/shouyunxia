@@ -28,10 +28,56 @@ canvas{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);di
 #drop img{max-width:100%;max-height:300px;border-radius:10px}
 .foot{text-align:center;color:var(--mut);font-size:13px;margin-top:22px;line-height:1.8}
 .lang{float:right}
+body{background:#FAF8F3;font-family:"Songti SC","STSong","Noto Serif SC",serif}
+main{max-width:620px}
+.card{background:#fffdf7;border:1px solid #ddd5c3;border-radius:4px;box-shadow:none;position:relative}
+.card:before{content:"";position:absolute;left:14px;right:14px;top:-2px;border-top:2px dashed #cbbd9c}
+.step{color:#a63d2a}
+button.primary{background:#a63d2a;border-color:#a63d2a;letter-spacing:.2em}
+button.on{background:#26231d;border-color:#26231d}
+#hero{position:relative;height:92vh;min-height:560px;overflow:hidden;background:linear-gradient(180deg,#8fb6d9,#d9c3c8 55%,#f2d7b8);animation:skyIn 1.6s ease both}
+@keyframes skyIn{from{opacity:0;filter:blur(14px) brightness(1.25)}to{opacity:1;filter:none}}
+#hero .cloud{position:absolute;border-radius:50%;background:rgba(255,255,255,.85);filter:blur(18px);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-16px)}to{transform:translateX(22px)}}
+#hero .tearbar{position:absolute;left:0;right:0;bottom:0;background:#FAF8F3;border-top:2px dashed rgba(0,0,0,.3);padding:26px 28px 34px;display:flex;justify-content:space-between;align-items:center;gap:18px;animation:tearUp 1s .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes tearUp{from{transform:translateY(110%) rotate(.6deg)}to{transform:none}}
+#hero h1{font-size:34px;margin:0}
+#hero .btn{background:#a63d2a;color:#f7efdd;border:none;padding:14px 30px;letter-spacing:.2em;flex:none}
+.modules{display:flex;gap:10px;margin:18px 0 4px}
+.modules button{flex:1;border-radius:4px}
+.modules button[disabled]{opacity:.45}
+.share2{display:flex;gap:10px;margin-top:12px}.share2 button{flex:1}
+#cvWrap{position:relative}
+#cv.tearing{animation:tearIn .9s cubic-bezier(.2,.9,.25,1) both;transform-origin:top center}
+@keyframes tearIn{0%{transform:translateY(-26px) rotate(-1.4deg);clip-path:inset(0 0 92% 0)}55%{transform:translateY(6px) rotate(.7deg);clip-path:inset(0 0 0 0)}100%{transform:none}}
+#veil{position:absolute;inset:0;display:none;cursor:grab;touch-action:none}
+#veil .puff{position:absolute;border-radius:50%;background:rgba(255,255,255,.92);filter:blur(16px)}
+#veil .hint{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:#5a6976;font-size:14px}
+section.card{animation:fadeUp .7s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(min-width:900px){
+ main{max-width:1180px;display:grid;grid-template-columns:1.15fr 1fr;gap:26px;align-items:start}
+ #hero{grid-column:1/-1;height:78vh}
+ .wide-note{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <main>
+<header id="hero">
+<div class="cloud" style="width:340px;height:84px;left:8%;top:26%"></div>
+<div class="cloud" style="width:240px;height:62px;left:46%;top:44%;opacity:.75;animation-delay:-6s"></div>
+<div class="tearbar"><div><div style="font:11px ui-monospace,monospace;letter-spacing:.2em;color:#8a7a5c">收云匣 · 云票根</div>
+<h1 id="heroTitle">今天的天空，收进匣里。</h1>
+<p style="margin:8px 0 0;color:#6b6557">拍一朵云，领一张有编号的票根。</p></div>
+<button class="btn" id="heroBtn">收一朵云</button></div>
+</header>
+<nav class="modules wide-note">
+<button class="on" id="modCloud">云 · 54</button>
+<button disabled title="第二版">雾 · 筹备中</button>
+<button disabled title="第二版">光学现象 · 筹备中</button>
+</nav>
 <button class="lang" id="langBtn">EN</button>
 <h1 id="tTitle">收云匣</h1>
 <p class="sub" id="tSub">把今天的天空，收进云里。</p>
@@ -60,12 +106,13 @@ canvas{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);di
 <div style="height:14px"></div>
 <button class="primary" id="gen">生成我的云票根</button>
 <div style="height:14px"></div>
-<canvas id="cv" width="1080" height="1350"></canvas>
+<div id="cvWrap"><canvas id="cv" width="1080" height="1350"></canvas><div id="veil"></div></div>
 <div class="row" id="actions" style="display:none">
 <button id="save">保存图片</button>
 <button id="share">分享 / 送人</button>
 <button id="copyLink">复制同款链接</button>
 </div>
+<div class="share2"><button id="shareTicket">票根分享</button><button disabled title="第二版">画作分享 · 第二版</button></div>
 <p id="msg" style="color:var(--mut);font-size:14px"></p>
 </section>
 
@@ -75,15 +122,15 @@ canvas{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);di
 <script>
 // 埋点：Umami Cloud（2026-12-16 接入，lee 拍板网页探针重新计 7 天）。只记事件名与云种/模板/语言，不带照片与个人信息。
 const CLOUDS=[
-{id:"cirrus",name:"卷云",en:"Cirrus",no:"No.01",pick:"丝缕、羽毛",line:"天上钩钩云，地上雨淋淋。"},
+{id:"cirrus",name:"卷云",en:"Cirrus",no:"No.01",pick:"丝缕、羽毛",line:"丝缕羽毛，半透明，没有影子。"},
 {id:"cirrocumulus",name:"卷积云",en:"Cirrocumulus",no:"No.02",pick:"鱼鳞、小颗粒",line:"鱼鳞天，不雨也风颠。"},
 {id:"cirrostratus",name:"卷层云",en:"Cirrostratus",no:"No.03",pick:"薄幕、太阳有光圈",line:"日晕三更雨，月晕午时风。"},
 {id:"altocumulus",name:"高积云",en:"Altocumulus",no:"No.04",pick:"羊群、鲤鱼斑",line:"天上鲤鱼斑，明日晒谷不用翻。"},
 {id:"altostratus",name:"高层云",en:"Altostratus",no:"No.05",pick:"灰幕、毛玻璃",line:"太阳只剩一个模糊亮斑。"},
 {id:"nimbostratus",name:"雨层云",en:"Nimbostratus",no:"No.06",pick:"灰布、雨下个不停",line:"天上灰布悬，雨丝定连绵。"},
 {id:"stratocumulus",name:"层积云",en:"Stratocumulus",no:"No.07",pick:"大团块、低空",line:"低空大团块排成片。"},
-{id:"stratus",name:"层云",en:"Stratus",no:"No.08",pick:"均匀、像雾",line:"久晴大雾阴，久阴大雾晴。"},
-{id:"cumulus",name:"积云",en:"Cumulus",no:"No.09",pick:"棉花团、底平",line:"馒头云，天气晴。"},
+{id:"stratus",name:"层云",en:"Stratus",no:"No.08",pick:"均匀、像雾",line:"均匀灰白，像雾被抬起来。"},
+{id:"cumulus",name:"积云",en:"Cumulus",no:"No.09",pick:"棉花团、底平",line:"棉花团，底平顶凸。"},
 {id:"cumulonimbus",name:"积雨云",en:"Cumulonimbus",no:"No.10",pick:"云山、顶上摊开",line:"云山高耸，顶展开成砧。"}];
 // 模板配方：id 进链接，别人点开一键同款。brand 槽位即联名展位（模板位+落款位），默认空。
 const TEMPLATES=[
@@ -144,12 +191,31 @@ function wrap(ctx,text,x,y,maxW,lh,maxLines){
   }
   if(line&&n<maxLines)ctx.fillText(line,x,y+n*lh);
 }
+function stubColor(){
+  if(!img)return "#faf8f3";
+  try{const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d");
+  x.drawImage(img,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let r=0,g=0,b=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}const n=d.length/4;r/=n;g/=n;b/=n;
+  const lum=(r+g+b)/3,k=lum>170?.72:lum<90?1.25:.92;
+  const mix=v=>Math.round(Math.min(255,v*k)*.35+250*.65);
+  return `rgb(${mix(r)},${mix(g)},${mix(b)})`;}catch(e){return "#faf8f3";}
+}
+let qrImg=null;
+(function(){const i=new Image();i.crossOrigin="anonymous";
+i.onload=()=>qrImg=i;
+i.src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data="+encodeURIComponent(location.href.split("?")[0]);})();
+function drawQR(ctx,x,y,size){
+  ctx.fillStyle="#fff";ctx.fillRect(x-8,y-8,size+16,size+16);
+  if(qrImg)ctx.drawImage(qrImg,x,y,size,size);
+  ctx.fillStyle="#5a6976";ctx.font="26px sans-serif";ctx.textAlign="center";
+  ctx.fillText("扫码收一朵",x+size/2,y+size+42);ctx.textAlign="left";
+}
 function draw(){
   const cv=$("cv"),ctx=cv.getContext("2d");
   if(tpl.id==="ticket-h")return drawLandscape(cv,ctx);
   cv.width=1080;cv.height=1350;
   const W=1080,H=1350;
-  ctx.fillStyle="#faf8f3";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=stubColor();ctx.fillRect(0,0,W,H);
   const photoH=tpl.id==="card"?760:690;
   if(img){
     const s=Math.max(W/img.width,photoH/img.height),dw=img.width*s,dh=img.height*s;
@@ -162,9 +228,7 @@ function draw(){
     ctx.fillStyle="rgba(255,255,255,.9)";
     [[300,240,150],[470,200,190],[660,250,140]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();});
   }
-  ctx.fillStyle="rgba(30,47,61,.55)";ctx.fillRect(48,44,340,58);
-  ctx.fillStyle="#fff";ctx.font="32px sans-serif";ctx.textAlign="left";
-  ctx.fillText(tpl.id==="card"?"收云匣 · 云贺卡":"收云匣 · 展览票",72,84);
+  ctx.textAlign="left";
   if(tpl.id==="ticket"||tpl.id==="collab"){
     ctx.strokeStyle="#b4bec6";ctx.setLineDash([10,12]);ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(48,742);ctx.lineTo(W-48,742);ctx.stroke();ctx.setLineDash([]);
@@ -184,14 +248,15 @@ function draw(){
   ctx.font="36px sans-serif";ctx.fillStyle="#5a6976";
   if(tpl.id==="card")ctx.fillText(to?`送给${to}：今天的天空，分你一半。`:"今天的天空，分你一半。",72,y0+320,W-180);
   ctx.font="32px sans-serif";
-  ctx.fillText("收云匣 · 把今天的天空，收进云里。",72,H-92,W-360);
+  ctx.fillText("收云匣 · 云票根",72,H-92,W-360);
   // 联名展位：品牌落款位（右下），无联名时只放同款配方码
   ctx.textAlign="right";ctx.fillStyle="#c96f3b";ctx.font='700 34px "Songti SC","STSong",serif';
   ctx.fillText(tpl.brand||("同款配方 "+tpl.id+"·"+cloud.id),W-72,H-92);
   ctx.font="26px sans-serif";ctx.fillStyle="#8a97a3";
   ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",W-72,H-48);
   ctx.textAlign="left";
-  cv.style.display="block";$("actions").style.display="flex";
+  drawQR(ctx,W-252,H-330,180);
+  cv.style.display="block";$("actions").style.display="flex";tearIn();
   cv.toBlob(b=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);},"image/png");
 }
 
@@ -205,9 +270,7 @@ function drawLandscape(cv,ctx){
   else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#7fb2d9");g.addColorStop(1,"#e8f1f6");
     ctx.fillStyle=g;ctx.fillRect(0,0,pw,H);ctx.fillStyle="rgba(255,255,255,.9)";
     [[260,420,150],[450,360,190],[620,440,140]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();});}
-  ctx.fillStyle="rgba(30,47,61,.55)";ctx.fillRect(48,44,340,58);
-  ctx.fillStyle="#fff";ctx.font="32px sans-serif";ctx.textAlign="left";
-  ctx.fillText("收云匣 · 展览票",72,84);
+  ctx.textAlign="left";
   ctx.strokeStyle="#b4bec6";ctx.setLineDash([10,12]);ctx.lineWidth=3;
   ctx.beginPath();ctx.moveTo(pw,48);ctx.lineTo(pw,H-48);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle="#edeae2";
@@ -223,7 +286,7 @@ function drawLandscape(cv,ctx){
   ctx.fillStyle="#1e2f3d";ctx.font='700 44px "Songti SC","STSong",serif';
   wrap(ctx,cloud.line,x,452,W-x-56,58,4);
   ctx.font="28px sans-serif";ctx.fillStyle="#5a6976";
-  wrap(ctx,"收云匣 · 把今天的天空，收进云里。",x,H-150,W-x-56,40,3);
+  wrap(ctx,"收云匣 · 云票根",x,H-150,W-x-56,40,3);
   ctx.fillStyle="#c96f3b";ctx.font='700 28px "Songti SC","STSong",serif';
   ctx.fillText("同款配方 "+tpl.id+"·"+cloud.id,x,H-56,W-x-56);
   ctx.font="24px sans-serif";ctx.fillStyle="#8a97a3";
@@ -264,6 +327,26 @@ function applyLang(){
   $("share").textContent=en?"Share / send":"分享 / 送人";
   $("copyLink").textContent=en?"Copy same-style link":"复制同款链接";
   $("tFoot").innerHTML=en?"Collection and cloud atlas live in the WeChat mini program 收云匣.<br>Which cloud did you see today?":"收藏和云图鉴，备案通过后在微信小程序「收云匣」。<br>今天，你看见哪朵云？";
+}
+$("heroBtn").onclick=()=>document.querySelector("section.card").scrollIntoView({behavior:"smooth"});
+$("shareTicket").onclick=()=>$("share").click();
+function tearIn(){const cv=$("cv");cv.classList.remove("tearing");void cv.offsetWidth;cv.classList.add("tearing");
+  const veil=$("veil");
+  if(tpl.id==="card"){veil.style.display="block";veil.innerHTML="";
+    for(let i=0;i<9;i++){const p=document.createElement("div");p.className="puff";
+      p.style.cssText=`width:${180+Math.random()*160}px;height:${70+Math.random()*50}px;left:${Math.random()*70}%;top:${Math.random()*72}%`;
+      veil.appendChild(p);}
+    const h=document.createElement("div");h.className="hint";h.textContent="拉开这朵云，看看里面";veil.appendChild(h);
+    let down=false,sx=0;
+    veil.onpointerdown=e=>{down=true;sx=e.clientX;veil.setPointerCapture(e.pointerId);};
+    veil.onpointermove=e=>{if(!down)return;const dx=e.clientX-sx;
+      veil.style.transform=`translateX(${dx}px)`;veil.style.opacity=Math.max(0,1-Math.abs(dx)/260);};
+    veil.onpointerup=e=>{down=false;const dx=e.clientX-sx;
+      if(Math.abs(dx)>150){veil.style.transition="all .6s ease";veil.style.transform=`translateX(${dx>0?120:-120}%)`;veil.style.opacity=0;
+        setTimeout(()=>{veil.style.display="none";veil.style.transition="";veil.style.transform="";veil.style.opacity=1;},650);track("card_reveal");}
+      else{veil.style.transition="all .35s ease";veil.style.transform="";veil.style.opacity=1;
+        setTimeout(()=>veil.style.transition="",380);}};
+  }else veil.style.display="none";
 }
 renderChips();applyLang();
 track("page_view",{recipe:!!(q.get("t")||q.get("c"))});
