@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>收云匣 · 把今天的天空，收进云里</title>
-<meta name="description" content="上传一张天空照片，选最像的云，做一张可以保存、可以送人的云票根。照片不上传。">
+<meta name="description" content="上传你拍的天空，选最像的云，收下今天。照片不上传。">
 <meta property="og:title" content="收云匣 · 今天，你看见哪朵云？">
 <meta property="og:description" content="把今天的天空，做成一张云票根。">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="60826d06-14e7-4e9e-b874-6fd3fb57dce1"></script>
@@ -81,8 +81,8 @@ section.card{animation:fadeUp .7s ease both}
 <button class="lang" id="langBtn">EN</button>
 <h1 id="tTitle">收云匣</h1>
 <p class="sub" id="tSub">把今天的天空，收进云里。</p>
-<p class="sub" id="tDiff" style="font-weight:700;color:var(--ink)">上传一张你拍的天空，选最像的那朵云，就能做一张属于今天的云票根，上面有云的名字和编号。</p>
-<p class="privacy" id="tPrivacy">照片只在你的手机里用，不上传。做好的票根直接保存，不用先分享。</p>
+<p class="sub" id="tDiff" style="font-weight:700;color:var(--ink)">上传你拍的天空，选最像的那朵云，生成一张属于今天的云票根。</p>
+<p class="privacy" id="tPrivacy">照片不上传。票根直接保存。</p>
 
 <p class="sub" id="museum"></p>
 <section class="card">
@@ -95,7 +95,7 @@ section.card{animation:fadeUp .7s ease both}
 <div class="step">02</div>
 <p id="tPick" style="margin:8px 0 0">照片里的云，最像哪一种？</p>
 <div class="chips" id="clouds"></div>
-<p style="margin:12px 0 0"><button id="aiProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline;padding:0">以后想让它先帮你挑 3 个最像的吗？</button></p>
+<p style="margin:12px 0 0"><button id="aiProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline;padding:0">以后，先帮你挑 3 个最像的？</button></p>
 </section>
 
 <section class="card">
@@ -110,14 +110,14 @@ section.card{animation:fadeUp .7s ease both}
 <div class="row" id="actions" style="display:none">
 <button id="save">保存票根</button>
 <button id="share">分享给朋友</button>
-<button id="copyLink">复制链接，朋友点开做同款</button>
+<button id="copyLink">复制链接</button>
 </div>
 <div class="share2"><button id="shareTicket">分享票根</button><button disabled>在天空上画画（还没做好）</button></div>
 <p id="msg" style="color:var(--mut);font-size:14px"></p>
 </section>
 
 <p class="foot"><button id="priceProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline">以后会有更多票根样子，看看价格</button></p>
-<p class="foot" id="tFoot">以后在微信小程序「收云匣」里，还能把收到的云都存起来。<br>今天，你看见哪朵云？</p>
+<p class="foot" id="tFoot">以后，微信小程序「收云匣」里存你的云。<br>今天，你看见哪朵云？</p>
 </main>
 <script>
 // 埋点：Umami Cloud（2026-12-16 接入，lee 拍板网页探针重新计 7 天）。只记事件名与云种/模板/语言，不带照片与个人信息。
@@ -180,8 +180,8 @@ function serialNo(){
 }
 function renderMuseum(){
   const m=museum(),c=Object.keys(m).length;
-  $("museum").textContent=lang==="en"?("You have collected "+c+" of 10 cloud types.")
-    :("你已经收了 "+c+"/10 种云。");
+  $("museum").textContent=lang==="en"?(c+" of 10 cloud types collected.")
+    :("已收 "+c+"/10 种云。");
 }
 function wrap(ctx,text,x,y,maxW,lh,maxLines){
   let line="",n=0;
@@ -294,7 +294,7 @@ function drawLandscape(cv,ctx){
   cv.style.display="block";$("actions").style.display="flex";
   cv.toBlob(b=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);},"image/png");
 }
-$("gen").onclick=()=>{window._serial=serialNo();try{const m=museum();m[cloud.id]=new Date().toISOString().slice(0,10);localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){}renderMuseum();draw();track("generate",{hasPhoto:!!img});$("msg").textContent=lang==="en"?(img?"Done. Save it or send it to a friend.":"This is a sample sky. Use your own photo to make it today's cloud."):(img?"做好了，保存下来或发给朋友都可以。":"这是示例天空。换上你拍的照片，就是你今天的云。");};
+$("gen").onclick=()=>{window._serial=serialNo();try{const m=museum();m[cloud.id]=new Date().toISOString().slice(0,10);localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){}renderMuseum();draw();track("generate",{hasPhoto:!!img});$("msg").textContent=lang==="en"?(img?"Done. Save it or send it to a friend.":"A sample sky. Add your photo, and it is today's cloud."):(img?"做好了，保存下来或发给朋友都可以。":"示例天空。换上你的照片，就是今天的云。");};
 $("save").onclick=()=>{const a=document.createElement("a");a.href=blobUrl;a.download="收云匣-"+cloud.name+".png";a.click();track("save");};
 $("share").onclick=async()=>{
   track("share_click");
@@ -307,9 +307,9 @@ $("share").onclick=async()=>{
     throw 0;
   }catch(e){await navigator.clipboard.writeText(text).catch(()=>{});$("msg").textContent=lang==="en"?"Copied. Paste it to share.":"已复制，粘贴发给朋友就行。";track("share_copy");}
 };
-$("copyLink").onclick=async()=>{await navigator.clipboard.writeText(recipeLink("copy")).catch(()=>{});$("msg").textContent=lang==="en"?"Link copied. Friends can open it and make theirs with their own photo.":"链接已复制。朋友点开，换上自己的照片就能做同款。";track("copy_recipe");};
-$("aiProbe").onclick=()=>{track("ai_probe_click");$("msg").textContent=lang==="en"?"Noted. If enough people want it, we will build it.":"记下了。想要的人多，我们就做这个功能。";};
-$("priceProbe").onclick=()=>{track("price_click",{price:lang==="en"?"USD0.99-2.99":"CNY3-9"});$("msg").textContent=lang==="en"?"More styles are in the works, about $0.99–2.99 a pack. What is free now stays free.":"更多样子还在做，大约 3–9 元一套。现在免费的，以后也免费。";};
+$("copyLink").onclick=async()=>{await navigator.clipboard.writeText(recipeLink("copy")).catch(()=>{});$("msg").textContent=lang==="en"?"Link copied. Friends can make theirs with their own photo.":"链接已复制。朋友换上自己的照片，也能做一张。";track("copy_recipe");};
+$("aiProbe").onclick=()=>{track("ai_probe_click");$("msg").textContent=lang==="en"?"Noted.":"记下了。";};
+$("priceProbe").onclick=()=>{track("price_click",{price:lang==="en"?"USD0.99-2.99":"CNY3-9"});$("msg").textContent=lang==="en"?"More styles coming, about $0.99–2.99. Free stays free.":"更多样子在做，约 3–9 元一套。免费的，一直免费。";};
 $("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh";applyLang();};
 function applyLang(){
   const en=lang==="en";
@@ -322,23 +322,23 @@ function applyLang(){
   $("modCloud").textContent=en?"Clouds (54)":"云（54 种）";
   document.querySelectorAll(".modules button")[1].textContent=en?"Fog (coming later)":"雾（还没做好）";
   document.querySelectorAll(".modules button")[2].textContent=en?"Sky light (coming later)":"天空光影（还没做好）";
-  $("aiProbe").textContent=en?"Want it to suggest 3 likely clouds first, later on?":"以后想让它先帮你挑 3 个最像的吗？";
+  $("aiProbe").textContent=en?"Later, suggest 3 likely clouds first?":"以后，先帮你挑 3 个最像的？";
   $("toName").placeholder=en?"Who is it for? Optional":"送给谁？可不填";
   $("shareTicket").textContent=en?"Share ticket":"分享票根";
   document.querySelector(".share2 button[disabled]").textContent=en?"Draw on your sky (coming later)":"在天空上画画（还没做好）";
   $("priceProbe").textContent=en?"More ticket styles are coming, see prices":"以后会有更多票根样子，看看价格";
   renderChips();
-  $("tDiff").textContent=en?"Upload a sky photo, pick the cloud it looks like most, and make a ticket for today, with the cloud's name and a number.":"上传一张你拍的天空，选最像的那朵云，就能做一张属于今天的云票根，上面有云的名字和编号。";
+  $("tDiff").textContent=en?"Upload a sky you photographed, pick the cloud it looks like most, and make a cloud ticket for today.":"上传你拍的天空，选最像的那朵云，生成一张属于今天的云票根。";
   renderMuseum();
-  $("tPrivacy").textContent=en?"Your photo stays on your phone. Nothing is uploaded. Save your ticket right away, no sharing required.":"照片只在你的手机里用，不上传。做好的票根直接保存，不用先分享。";
+  $("tPrivacy").textContent=en?"Your photo is never uploaded. Save your ticket right away.":"照片不上传。票根直接保存。";
   $("tDrop").textContent=en?"Choose a sky photo you took":"选一张你拍的天空照片";
   $("tPick").textContent=en?"Which cloud does your photo look like most?":"照片里的云，最像哪一种？";
   $("tTpl").textContent=en?"Pick a ticket style":"选票根的样子";
   $("gen").textContent=en?"Make my cloud ticket":"做我的云票根";
   $("save").textContent=en?"Save image":"保存图片";
   $("share").textContent=en?"Share / send":"分享 / 送人";
-  $("copyLink").textContent=en?"Copy same-style link":"复制同款链接";
-  $("tFoot").innerHTML=en?"Later, the WeChat mini program 收云匣 will keep every cloud you collect.<br>Which cloud did you see today?":"以后在微信小程序「收云匣」里，还能把收到的云都存起来。<br>今天，你看见哪朵云？";
+  $("copyLink").textContent=en?"Copy link":"复制链接";
+  $("tFoot").innerHTML=en?"Later, keep your clouds in the WeChat mini program 收云匣.<br>Which cloud did you see today?":"以后，微信小程序「收云匣」里存你的云。<br>今天，你看见哪朵云？";
 }
 $("heroBtn").onclick=()=>document.querySelector("section.card").scrollIntoView({behavior:"smooth"});
 $("shareTicket").onclick=()=>$("share").click();
