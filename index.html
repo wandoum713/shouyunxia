@@ -80,7 +80,6 @@ section.card{animation:fadeUp .7s ease both}
 </nav>
 <button class="lang" id="langBtn">EN</button>
 <h1 id="tTitle">收云匣</h1>
-<p class="sub" id="tSub">把今天的天空，收进云里。</p>
 <p class="sub" id="tDiff" style="font-weight:700;color:var(--ink)">上传你拍的天空，选最像的那朵云，生成一张属于今天的云票根。</p>
 <p class="privacy" id="tPrivacy">照片不上传。票根直接保存。</p>
 
@@ -116,23 +115,23 @@ section.card{animation:fadeUp .7s ease both}
 <p id="msg" style="color:var(--mut);font-size:14px"></p>
 </section>
 
-<p class="foot"><button id="priceProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline">以后会有更多票根样子，看看价格</button></p>
-<p class="foot" id="tFoot">以后，微信小程序「收云匣」里存你的云。<br>今天，你看见哪朵云？</p>
+<p class="foot"><button id="priceProbe" style="border:none;background:none;color:var(--accent);text-decoration:underline">以后更多样子，看看价格</button></p>
+<p class="foot" id="tFoot">以后，微信小程序「收云匣」里存你的云。把今天的天空，收进云里。<br><small>只是看云，天气以官方预报为准。</small></p>
 </main>
 <script>
 // 埋点：Umami Cloud（2026-12-16 接入，lee 拍板网页探针重新计 7 天）。只记事件名与云种/模板/语言，不带照片与个人信息。
 const CLOUDS=[
-{id:"cirrus",name:"卷云",en:"Cirrus",no:"No.01",pick:"丝缕、羽毛",line:"丝缕羽毛，半透明，没有影子。"},
-{id:"cirrocumulus",name:"卷积云",en:"Cirrocumulus",no:"No.02",pick:"鱼鳞、小颗粒",line:"鱼鳞天，不雨也风颠。"},
-{id:"cirrostratus",name:"卷层云",en:"Cirrostratus",no:"No.03",pick:"薄幕、太阳有光圈",line:"日晕三更雨，月晕午时风。"},
-{id:"altocumulus",name:"高积云",en:"Altocumulus",no:"No.04",pick:"羊群、鲤鱼斑",line:"天上鲤鱼斑，明日晒谷不用翻。"},
-{id:"altostratus",name:"高层云",en:"Altostratus",no:"No.05",pick:"灰幕、毛玻璃",line:"太阳只剩一个模糊亮斑。"},
-{id:"nimbostratus",name:"雨层云",en:"Nimbostratus",no:"No.06",pick:"灰布、雨下个不停",line:"天上灰布悬，雨丝定连绵。"},
-{id:"stratocumulus",name:"层积云",en:"Stratocumulus",no:"No.07",pick:"大团块、低空",line:"低空大团块排成片。"},
-{id:"stratus",name:"层云",en:"Stratus",no:"No.08",pick:"均匀、像雾",line:"均匀灰白，像雾被抬起来。"},
-{id:"cumulus",name:"积云",en:"Cumulus",no:"No.09",pick:"棉花团、底平",line:"棉花团，底平顶凸。"},
-{id:"cumulonimbus",name:"积雨云",en:"Cumulonimbus",no:"No.10",pick:"云山、顶上摊开",line:"云山高耸，顶展开成砧。"}];
-// 模板配方：id 进链接，别人点开一键同款。brand 槽位即联名展位（模板位+落款位），默认空。
+{id:"cirrus",name:"卷云",en:"Cirrus",no:"No.01",pick:"丝缕、羽毛",line:"丝缕羽毛，半透明，没有影子。",enLine:"Wispy strands, translucent, no shadow."},
+{id:"cirrocumulus",name:"卷积云",en:"Cirrocumulus",no:"No.02",pick:"鱼鳞、小颗粒",line:"鱼鳞天，不雨也风颠。",enLine:"Tiny grains like fish scales."},
+{id:"cirrostratus",name:"卷层云",en:"Cirrostratus",no:"No.03",pick:"薄幕、太阳有光圈",line:"日晕三更雨，月晕午时风。",enLine:"A thin veil with a halo around the sun."},
+{id:"altocumulus",name:"高积云",en:"Altocumulus",no:"No.04",pick:"羊群、鲤鱼斑",line:"天上鲤鱼斑，明日晒谷不用翻。",enLine:"Puffs in a flock, like sheep."},
+{id:"altostratus",name:"高层云",en:"Altostratus",no:"No.05",pick:"灰幕、毛玻璃",line:"太阳只剩一个模糊亮斑。",enLine:"The sun is only a blurred bright spot."},
+{id:"nimbostratus",name:"雨层云",en:"Nimbostratus",no:"No.06",pick:"灰布、雨下个不停",line:"天上灰布悬，雨丝定连绵。",enLine:"A dark grey sheet, rain that does not stop."},
+{id:"stratocumulus",name:"层积云",en:"Stratocumulus",no:"No.07",pick:"大团块、低空",line:"低空大团块排成片。",enLine:"Big low lumps in a layer."},
+{id:"stratus",name:"层云",en:"Stratus",no:"No.08",pick:"均匀、像雾",line:"均匀灰白，像雾被抬起来。",enLine:"Even grey-white, like fog lifted up."},
+{id:"cumulus",name:"积云",en:"Cumulus",no:"No.09",pick:"棉花团、底平",line:"棉花团，底平顶凸。",enLine:"Cotton balls, flat bottoms."},
+{id:"cumulonimbus",name:"积雨云",en:"Cumulonimbus",no:"No.10",pick:"云山、顶上摊开",line:"云山高耸，顶展开成砧。",enLine:"A towering cloud mountain, top spread like an anvil."}];
+// 模板：id 进链接，别人点开做同款。brand 为品牌落款位，默认空。
 const TEMPLATES=[
 {id:"ticket",name:"竖版票根",en:"Portrait ticket",brand:"",paid:false,packPriceUSD:null},
 {id:"card",name:"贺卡",en:"Card",brand:"",paid:false,packPriceUSD:null},
@@ -159,7 +158,7 @@ function recipeLink(from){
 function renderChips(){
   $("clouds").innerHTML=CLOUDS.map(c=>
     `<button data-c="${c.id}" class="${c.id===cloud.id?"on":""}">${c.name}<small>${c.pick}</small></button>`).join("");
-  $("tpls").innerHTML=TEMPLATES.map(t=>
+  $("tpls").innerHTML=TEMPLATES.filter(t=>t.id!=="collab").map(t=>
     `<button data-t="${t.id}" class="${t.id===tpl.id?"on":""}">${lang==="en"?(t.en||t.name):t.name}</button>`).join("");
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cloud=CLOUDS.find(c=>c.id===b.dataset.c);renderChips();track("pick_cloud");});
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tpl=TEMPLATES.find(t=>t.id===b.dataset.t);renderChips();track("pick_template");});
@@ -238,22 +237,22 @@ function draw(){
   }
   const y0=photoH+150, date=new Date().toISOString().slice(0,10);
   ctx.fillStyle="#1e2f3d";ctx.font='700 104px "Songti SC","STSong",serif';
-  ctx.fillText(cloud.name,72,y0);
+  ctx.fillText(lang==="en"?cloud.en:cloud.name,72,y0);
   ctx.font="34px sans-serif";ctx.fillStyle="#5a6976";
   ctx.fillText(`${cloud.no} · ${cloud.en} · ${date}`,76,y0+58);
   ctx.fillStyle="#c96f3b";ctx.fillRect(76,y0+88,110,6);
   ctx.fillStyle="#1e2f3d";ctx.font='700 50px "Songti SC","STSong",serif';
-  wrap(ctx,cloud.line,72,y0+168,W-180,64,2);
+  wrap(ctx,lang==="en"?cloud.enLine:cloud.line,72,y0+168,W-180,64,2);
   const to=$("toName").value.trim();
   ctx.font="36px sans-serif";ctx.fillStyle="#5a6976";
   if(tpl.id==="card")ctx.fillText(lang==="en"?(to?`For ${to}: today's sky, half of it is yours.`:"Today's sky, half of it is yours."):(to?`送给${to}：今天的天空，分你一半。`:"今天的天空，分你一半。"),72,y0+320,W-180);
   ctx.font="32px sans-serif";
   ctx.fillText(lang==="en"?"Cloud Cabinet · Cloud Ticket":"收云匣 · 云票根",72,H-92,W-360);
-  // 联名展位：品牌落款位（右下），无联名时只放同款配方码
+  // 品牌落款位（右下），默认空
   ctx.textAlign="right";ctx.fillStyle="#c96f3b";ctx.font='700 34px "Songti SC","STSong",serif';
   ctx.fillText(tpl.brand||"",W-72,H-92);
   ctx.font="26px sans-serif";ctx.fillStyle="#8a97a3";
-  ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",W-72,H-48);
+  ctx.fillText((window._serial||"")+(lang==="en"?" · "+Object.keys(museum()).length+"/10 collected":" · 已收 "+Object.keys(museum()).length+" / 10"),W-72,H-48);
   ctx.textAlign="left";
   drawQR(ctx,W-252,H-330,180);
   cv.style.display="block";$("actions").style.display="flex";tearIn();
@@ -278,19 +277,19 @@ function drawLandscape(cv,ctx){
   ctx.beginPath();ctx.arc(pw,H,30,0,7);ctx.fill();
   const x=pw+56,date=new Date().toISOString().slice(0,10);
   ctx.fillStyle="#1e2f3d";ctx.font='700 92px "Songti SC","STSong",serif';
-  ctx.fillText(cloud.name,x,220,W-x-48);
+  ctx.fillText(lang==="en"?cloud.en:cloud.name,x,220,W-x-48);
   ctx.font="30px sans-serif";ctx.fillStyle="#5a6976";
   ctx.fillText(cloud.no+" · "+date,x,282,W-x-48);
   ctx.fillText(cloud.en,x,330,W-x-48);
   ctx.fillStyle="#c96f3b";ctx.fillRect(x,362,110,6);
   ctx.fillStyle="#1e2f3d";ctx.font='700 44px "Songti SC","STSong",serif';
-  wrap(ctx,cloud.line,x,452,W-x-56,58,4);
+  wrap(ctx,lang==="en"?cloud.enLine:cloud.line,x,452,W-x-56,58,4);
   ctx.font="28px sans-serif";ctx.fillStyle="#5a6976";
   wrap(ctx,lang==="en"?"Cloud Cabinet · Cloud Ticket":"收云匣 · 云票根",x,H-150,W-x-56,40,3);
   ctx.fillStyle="#c96f3b";ctx.font='700 28px "Songti SC","STSong",serif';
   ctx.fillText("",x,H-56,W-x-56);
   ctx.font="24px sans-serif";ctx.fillStyle="#8a97a3";
-  ctx.fillText((window._serial||"")+" · 已收 "+Object.keys(museum()).length+" / 10",x,H-110,W-x-56);
+  ctx.fillText((window._serial||"")+(lang==="en"?" · "+Object.keys(museum()).length+"/10 collected":" · 已收 "+Object.keys(museum()).length+" / 10"),x,H-110,W-x-56);
   cv.style.display="block";$("actions").style.display="flex";
   cv.toBlob(b=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);},"image/png");
 }
@@ -315,7 +314,6 @@ function applyLang(){
   const en=lang==="en";
   $("langBtn").textContent=en?"中文":"EN";
   $("tTitle").textContent=en?"Cloud Cabinet":"收云匣";
-  $("tSub").textContent=en?"Keep today's sky in a cloud.":"把今天的天空，收进云里。";
   $("heroTitle").textContent=en?"Keep today's sky in a cloud.":"把今天的天空，收进云里。";
   document.querySelector("#hero p").textContent=en?"Turn a sky photo into your cloud ticket.":"拍一张天空，做成你的云票根。";
   $("heroBtn").textContent=en?"Collect a cloud":"收一朵云";
@@ -326,7 +324,7 @@ function applyLang(){
   $("toName").placeholder=en?"Who is it for? Optional":"送给谁？可不填";
   $("shareTicket").textContent=en?"Share ticket":"分享票根";
   document.querySelector(".share2 button[disabled]").textContent=en?"Draw on your sky (coming later)":"在天空上画画（还没做好）";
-  $("priceProbe").textContent=en?"More ticket styles are coming, see prices":"以后会有更多票根样子，看看价格";
+  $("priceProbe").textContent=en?"More styles coming, see prices":"以后更多样子，看看价格";
   renderChips();
   $("tDiff").textContent=en?"Upload a sky you photographed, pick the cloud it looks like most, and make a cloud ticket for today.":"上传你拍的天空，选最像的那朵云，生成一张属于今天的云票根。";
   renderMuseum();
@@ -335,10 +333,10 @@ function applyLang(){
   $("tPick").textContent=en?"Which cloud does your photo look like most?":"照片里的云，最像哪一种？";
   $("tTpl").textContent=en?"Pick a ticket style":"选票根的样子";
   $("gen").textContent=en?"Make my cloud ticket":"做我的云票根";
-  $("save").textContent=en?"Save image":"保存图片";
-  $("share").textContent=en?"Share / send":"分享 / 送人";
+  $("save").textContent=en?"Save ticket":"保存票根";
+  $("share").textContent=en?"Share with a friend":"分享给朋友";
   $("copyLink").textContent=en?"Copy link":"复制链接";
-  $("tFoot").innerHTML=en?"Later, keep your clouds in the WeChat mini program 收云匣.<br>Which cloud did you see today?":"以后，微信小程序「收云匣」里存你的云。<br>今天，你看见哪朵云？";
+  $("tFoot").innerHTML=en?"Later, keep your clouds in the WeChat mini program 收云匣. Keep today's sky in a cloud.<br><small>Just cloud-watching; check official forecasts for weather.</small>":"以后，微信小程序「收云匣」里存你的云。把今天的天空，收进云里。<br><small>只是看云，天气以官方预报为准。</small>";
 }
 $("heroBtn").onclick=()=>document.querySelector("section.card").scrollIntoView({behavior:"smooth"});
 $("shareTicket").onclick=()=>$("share").click();
