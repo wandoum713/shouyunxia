@@ -726,7 +726,8 @@ const RECOG_COPY={
   unclearTitle:'哎呀～这张我看不清🌀',
   unclearTail:' 这次就请你选最像的那朵云吧。', unclearBtn:'自己选',
   fail1Title:'哎呀～我竟没看见', fail1Body:'请重新上传你的云朵。', failBtn:'换一张',
-  fail2Title:'🌀🌀这样的光线我实在识别不了', fail2Body:'还是自己选吧。',
+  fail2Title:'🌀🌀这样的光线我实在识别不了', fail2Body:'这张里还是没找到云，换一张有云的天空吧。',
+  techFailTitle:'哎呀～这张我没看成🌀', techFailBody:'刚才没看成这张是不是云，再试一次，或者换一张有云的天空。', techFailBtn:'再试一次', // closeup.js next() 技术失败:不是看不清,绝不放行自选(lee 2026-12-23三档)
   fail3Title:'一定是我的问题！', fail3PickBody:'麻烦您自选最相像的一朵吧💐',
   fail3BlockBody:'但这张里还是没找到云，换一张有云的天空吧💐',
   noCloudToast:'这图上没找到云，换一张',
@@ -752,8 +753,15 @@ function failCopy(allowPick,stats){
   failCount++;
   if(allowPick)return{title:RECOG_COPY.unclearTitle,content:unclearReason(stats)+RECOG_COPY.unclearTail,confirmText:RECOG_COPY.unclearBtn};
   if(failCount===1)return{title:RECOG_COPY.fail1Title,content:RECOG_COPY.fail1Body,confirmText:RECOG_COPY.failBtn};
-  if(failCount===2)return{title:RECOG_COPY.fail2Title,content:RECOG_COPY.fail2Body,confirmText:RECOG_COPY.unclearBtn};
+  if(failCount===2)return{title:RECOG_COPY.fail2Title,content:RECOG_COPY.fail2Body,confirmText:RECOG_COPY.failBtn}; // 非云硬拦第二次也不放行自选,copy closeup.js failCopy n===2
   return{title:RECOG_COPY.fail3Title,content:RECOG_COPY.fail3BlockBody,confirmText:RECOG_COPY.failBtn};
+}
+// 三档非云门(utils/ai.js SKY_GATE_PROMPT + closeup.js next(),lee 2026-12-23):cloud直达自选/unclear看不清弹一窗给自己选/not_cloud硬拦换一张;技术失败单独一档,只给再试一次或换一张,绝不放行自选。网页暂无判定器,接本地模型时照此映射,不另写一套。
+function gateAction(verdict){
+  if(verdict==='cloud')return{action:'pick'};
+  if(verdict==='unclear')return{action:'unclear',allowPick:true};
+  if(verdict==='not_cloud')return{action:'block',allowPick:false};
+  return{action:'techFail',allowPick:false,title:RECOG_COPY.techFailTitle,content:RECOG_COPY.techFailBody,confirmText:RECOG_COPY.techFailBtn,cancelText:RECOG_COPY.failBtn};
 }
 // 灰天降权（pick.js 原逻辑：AI判积云但整片灰、无蓝，改层积云）
 function greyDowngrade(aiTop,st){st=st||{};
