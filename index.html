@@ -102,6 +102,19 @@ body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-ser
   #cv{max-height:80dvh}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 识别:Top2/3 次级标记 + 只弹一窗 */
+#strip button.alt{border-color:#fff;outline:2px dashed rgba(255,255,255,.9);outline-offset:2px;transform:scale(1.05)}
+.chips button.alt{border-color:var(--accent,#c96f3b);box-shadow:inset 0 0 0 1px var(--accent,#c96f3b)}
+#recogModal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(18,16,13,.55)}
+#recogModal.open{display:flex}
+.recogCard{background:#FBF8F1;color:#26231d;border-radius:16px;padding:24px 22px 18px;max-width:380px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.4);font-family:"Songti SC","STSong","Noto Serif SC",serif}
+#recogTitle{font-size:21px;font-weight:700;margin:0 0 8px;line-height:1.4}
+#recogBody{font-size:15px;line-height:1.65;margin:0 0 18px;color:#4a4234}
+#recogBtns{display:flex;gap:10px}
+#recogBtns button{flex:1;min-height:50px;border-radius:999px;font:inherit;font-size:15px;cursor:pointer;border:1px solid #cbbd9c;background:#fff;color:#26231d}
+#recogBtns button.primary{background:#a63d2a;border-color:#a63d2a;color:#f7efdd}
+#recogBtns button:focus-visible{outline:3px solid #e4572e;outline-offset:2px}
+
 </style>
 </head>
 <body>
@@ -140,6 +153,9 @@ body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-ser
     <button id="copyLink">复制链接</button>
   </div>
 </div>
+<div id="recogModal" role="dialog" aria-modal="true" aria-labelledby="recogTitle">
+  <div class="recogCard"><p id="recogTitle"></p><p id="recogBody"></p><div id="recogBtns"></div></div>
+</div>
 <input type="file" id="file" accept="image/*" hidden>
 <script>
 // 埋点：Umami Cloud。页面浏览由 Umami 脚本自动记一次，只发自定义事件，不手动发 page_view。
@@ -169,7 +185,7 @@ function setText(id,text){const el=$(id);if(el)el.textContent=text;}
 function track(ev,extra){
   const rec={ev,t:Date.now(),lang,cloud:cloud?cloud.id:"",tpl:tpl.id,from:q.get("from")||"",utm:q.get("utm_source")||"",...(extra||{})};
   try{const k="syc_events";const a=JSON.parse(localStorage.getItem(k)||"[]");a.push(rec);localStorage.setItem(k,JSON.stringify(a.slice(-500)));}catch(e){}
-  (function send(n){try{if(window.umami&&window.umami.track){window.umami.track(ev,{lang,cloud:cloud?cloud.id:"",tpl:tpl.id});return;}}catch(e){}if(n<20)setTimeout(()=>send(n+1),250);})(0);
+  (function send(n){try{if(window.umami&&window.umami.track){window.umami.track(ev,{lang,cloud:cloud?cloud.id:"",tpl:tpl.id,...(extra||{})});return;}}catch(e){}if(n<20)setTimeout(()=>send(n+1),250);})(0);
 }
 function recipeLink(from){
   const u=new URL(location.href.split("?")[0]);
@@ -247,9 +263,8 @@ function fileErrorText(code){
 const TPL3=TEMPLATES.filter(t=>t.id!=="collab");
 function renderStrip(){
   $("strip").innerHTML=CLOUDS.map(c=>
-    `<button data-c="${c.id}" class="${cloud&&c.id===cloud.id?"on":""}" aria-label="${lang==="en"?c.en:c.name}" aria-pressed="${!!(cloud&&c.id===cloud.id)}"><img src="${c.img}" alt=""></button>`).join("");
-  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();
-    cloud=CLOUDS.find(c=>c.id===b.dataset.c);renderStrip();renderStub();track("pick_cloud");redrawIfGenerated();});
+    `<button data-c="${c.id}" class="${cloud&&c.id===cloud.id?"on":(recogAlts.includes(c.id)?"alt":"")}" aria-label="${(lang==="en"?c.en:c.name)+(recogAlts.includes(c.id)?(lang==="en"?", also looks like it":"，也像"):"")}" aria-pressed="${!!(cloud&&c.id===cloud.id)}"><img src="${c.img}" alt=""></button>`).join("");
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();pickCloud(b.dataset.c);});
 }
 function renderStub(){
   const colors=ticketColors(photoSample());
@@ -295,12 +310,13 @@ async function handleFile(f){
     }
     if(req!==photoReqSeq){URL.revokeObjectURL(url);return false;}
     img=bmp;hasPhoto=true;photoSeq++;focalCache=null;sampleCache=null;
-    cloud=null;generated=false;sheetWanted=false;veilRevealedFor=""; // 换图清云种，不沿用旧结果
+    cloud=null;generated=false;sheetWanted=false;veilRevealedFor="";recogTop=null;recogAlts=[];recogOverrideShown=false;recogCloseModal(); // 换图清云种与识别结果，不沿用旧结果
     $("sheet").classList.remove("open");$("veil").style.display="none";
     $("bg").src=url;
     renderStrip();renderStub();
     setText("msg",lang==="en"?"Pick the closest one.":"选最像的一朵"); // copy 小程序 pages/pick/pick.wxml
     track("upload");
+    maybeRecognize(req);
     return true;
   }catch(e){
     URL.revokeObjectURL(url);
@@ -334,12 +350,13 @@ function applyLang(){
   document.documentElement.lang=en?"en":"zh-CN";
   document.title=en?"Cloud Cabinet · Keep today's sky in a cloud":"收云匣 · 把今天的天空，收进云里";
   const md=document.querySelector('meta[name="description"]');
-  if(md)md.setAttribute("content",en?"Upload a sky photo, pick the closest cloud, keep today. Your photo is never uploaded.":"上传你拍的天空，选最像的云，收下今天。照片不上传。");
+  if(md)md.setAttribute("content",RECOG_ENABLED?(en?"Upload a sky photo, keep today. A compressed copy is sent for recognition and not kept; your original stays on your device.":"上传你拍的天空，收下今天。识别时上传压缩副本，识别后不留存；原图只在本机做票根。"):(en?"Upload a sky photo, pick the closest cloud, keep today. Your photo is never uploaded.":"上传你拍的天空，选最像的云，收下今天。照片不上传。"));
   setText("langBtn",en?"中文":"EN");
   setText("tagline",en?"Upload a sky you photographed, pick the cloud it looks like most, and make a cloud ticket for today.":ZH_TAGLINE);
   setText("aiProbe",en?"Later, suggest 3 likely clouds first?":"以后，先帮你挑 3 个最像的？");
   setText("priceProbe",en?"More styles coming, see prices":"以后更多样子，看看价格");
-  setText("credit",en?"Your photo is never uploaded · Cloud photos: Wikimedia Commons (CC0/PD/CC BY) · Just cloud-watching; check official forecasts.":"照片不上传 · 选云图 Wikimedia Commons（CC0/PD/CC BY）· 只是看云，天气以官方预报为准。");
+  setText("credit",RECOG_ENABLED?(en?"A compressed copy is sent for recognition and not kept; your original stays on your device · Cloud photos: Wikimedia Commons (CC0/PD/CC BY) · Just cloud-watching; check official forecasts.":"识别时上传压缩副本，识别后不留存；原图只在本机做票根 · 选云图 Wikimedia Commons（CC0/PD/CC BY）· 只是看云，天气以官方预报为准。"):(en?"Your photo is never uploaded · Cloud photos: Wikimedia Commons (CC0/PD/CC BY) · Just cloud-watching; check official forecasts.":"照片不上传 · 选云图 Wikimedia Commons（CC0/PD/CC BY）· 只是看云，天气以官方预报为准。"));
+  $("aiProbe").style.display=RECOG_ENABLED?"none":""; // 识别已上线就不再问「以后先帮你挑」
   $("toName").placeholder=en?"Who is it for? Optional":"送给谁？可不填";
   $("bgWrap").setAttribute("aria-label",en?"Choose a sky photo you took":"选一张你拍的天空照片");
   renderStrip();renderStub();
@@ -797,6 +814,124 @@ function pixelStats(data){
   const mean=sum/n,variance=Math.max(0,sum2/n-mean*mean);
   return{mean,bright:bright/n,blue:blue/n,grey:grey/n,white:white/n,dark:dark/n,warm:warm/n,
     uniform:Math.max(0,1-Math.sqrt(variance)/90)};
+}
+
+// ===== 自有模型识别接入(lee 2026-12-25 批准 74% 先上 AI 版)=====
+// 服务:微信云托管 recognize,POST /recognize {image_base64}->{ok,candidates:[{id,confidence}x3],model}
+// 模型只判十属不判非云;confidence 未校准只作排序,界面绝不展示把握度百分比。
+// 非云判定网页暂无,不假装拦截(已知缺口,待非云门本地化)。
+// 打开步骤:①lee 电脑直传部署包 ②curl 域名/health 通 ③RECOG_ENABLED 改 true ④过发布门发布。
+// 关时保持现自选流程零变化(隐私小字「照片不上传」);开时隐私小字自动切换为压缩副本口径。
+const RECOG_ENDPOINT="https://recognize-372148-10-1564795174.sh.run.tcloudbase.com/recognize";
+const RECOG_ENABLED=false; // 服务未部署,域名现在不通;健康检查通后主控打开,不要提前启用让用户次次撞失败弹窗
+const RECOG_TIMEOUT_MS=8000;
+let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false;
+function recogName(c){return lang==="en"?c.en:c.name;}
+function recogRender(){if(typeof renderStrip==="function"){renderStrip();renderStub();}else renderChips();}
+function recogShowModal(title,body,buttons){ // 只弹一窗:已开则换内容,不叠窗
+  const m=$("recogModal");if(!m)return;
+  setText("recogTitle",title);setText("recogBody",body);
+  const box=$("recogBtns");box.innerHTML="";
+  buttons.forEach(b=>{const btn=document.createElement("button");
+    btn.textContent=b.label;if(b.primary)btn.className="primary";
+    btn.onclick=()=>{recogCloseModal();if(b.fn)b.fn();};
+    box.appendChild(btn);});
+  m.classList.add("open");recogModalOpen=true;
+}
+function recogCloseModal(){const m=$("recogModal");if(m)m.classList.remove("open");recogModalOpen=false;}
+function recogFailModal(kind){ // 失败只弹一次+自选出口,不清图不卡死(lee 口径)
+  const en=lang==="en";
+  if(kind==="daily_cap"){ // 网页每日封顶200,超限429 daily_cap
+    recogShowModal(en?"So many clouds today 🌀":"今天认云的人有点多🌀",
+      en?"I need a little rest. Pick the cloud it looks like most this time.":"我先歇一会儿。这次就请你选最像的那朵云吧。",
+      [{label:en?"Pick the closest cloud":"选最像的那朵云",primary:true}]);
+    return;
+  }
+  let stats=null;try{stats=recogPixelStats();}catch(e){}
+  recogShowModal(en?"Oh no, I can't see this one clearly 🌀":RECOG_COPY.unclearTitle,
+    en?"The light is unclear, I can't tell which cloud it is. Pick the cloud it looks like most this time."
+      :unclearReason(stats)+RECOG_COPY.unclearTail,
+    [{label:en?"Pick the closest cloud":"选最像的那朵云",primary:true}]);
+}
+function recogMismatch(userCloud){ // 改选走不一致文案(copy 小程序 pick.js confirm)
+  const top=CLOUDS.find(c=>c.id===recogTop);if(!top)return;
+  const en=lang==="en";
+  recogShowModal(en?("It looks more like "+top.en):(RECOG_COPY.mismatchPrefix+top.name),
+    en?("You picked "+userCloud.en+"."):RECOG_COPY.mismatchBody(userCloud.name),
+    [{label:en?"Keep mine":"坚定自选",fn:()=>track("recog_override",{top:recogTop,picked:userCloud.id})},
+     {label:en?"Trust you":"信你一次",primary:true,fn:()=>{cloud=top;recogRender();redrawIfGenerated();}}]);
+}
+function pickCloud(id){
+  const c=CLOUDS.find(x=>x.id===id);if(!c)return;
+  cloud=c;recogRender();track("pick_cloud");redrawIfGenerated();
+  if(RECOG_ENABLED&&recogTop&&id!==recogTop){
+    if(!recogOverrideShown){recogOverrideShown=true;recogMismatch(c);}
+    else track("recog_override",{top:recogTop,picked:id});
+  }
+}
+function recogPixelStats(){ // 64x64 抽样,阈值 copy inference.js
+  const cv=document.createElement("canvas");cv.width=64;cv.height=64;
+  const ctx=cv.getContext("2d");ctx.drawImage(img,0,0,64,64);
+  return pixelStats(ctx.getImageData(0,0,64,64).data);
+}
+function recogImageBase64(){ // 压缩副本:最长边1024,JPEG;原图只在本机做票根不上传
+  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+  const s=Math.min(1,1024/Math.max(w,h));
+  const cv=document.createElement("canvas");
+  cv.width=Math.max(1,Math.round(w*s));cv.height=Math.max(1,Math.round(h*s));
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  const url=cv.toDataURL("image/jpeg",0.82);
+  return url.slice(url.indexOf(",")+1);
+}
+async function recogFetch(b64){
+  const ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  const timer=setTimeout(()=>{if(ctrl)ctrl.abort();},RECOG_TIMEOUT_MS);
+  try{
+    const res=await Promise.race([
+      fetch(RECOG_ENDPOINT,{method:"POST",
+        headers:{"Content-Type":"application/json","X-Client-Source":"web"},
+        body:JSON.stringify({image_base64:b64}),
+        signal:ctrl?ctrl.signal:undefined}),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),RECOG_TIMEOUT_MS))]);
+    let data=null;try{data=await res.json();}catch(e){}
+    if(!res.ok||!data||data.ok===false){
+      const err=new Error((data&&data.error)||("http_"+res.status));
+      err.code=(data&&data.error)||"";throw err;
+    }
+    return data;
+  }finally{clearTimeout(timer);}
+}
+async function maybeRecognize(req){
+  if(!RECOG_ENABLED)return false; // 开关关:零变化,不发请求不弹窗
+  recogTop=null;recogAlts=[];recogOverrideShown=false;recogPending=true;
+  track("recog_start");
+  setText("msg",lang==="en"?"Checking this cloud for you…":RECOG_COPY.confirmToast); // 识别中提示 copy 飙云确认原话
+  try{
+    const data=await recogFetch(recogImageBase64());
+    if(req!==photoReqSeq)return false; // 旧照片迟到结果不覆盖新照片
+    let cands=(data.candidates||[]).filter(c=>c&&CLOUDS.some(x=>x.id===c.id));
+    const seen=new Set();cands=cands.filter(c=>!seen.has(c.id)&&seen.add(c.id));
+    if(!cands.length)throw new Error("no_candidates");
+    let stats=null;try{stats=recogPixelStats();}catch(e){}
+    const down=greyDowngrade(cands[0],stats); // 灰天降权 copy pick.js
+    if(down.id!==cands[0].id)cands=[down].concat(cands.filter(c=>c.id!==down.id));
+    recogTop=cands[0].id;recogAlts=cands.slice(1,3).map(c=>c.id);
+    const top=CLOUDS.find(c=>c.id===recogTop);
+    track("recog_done",{top:recogTop});
+    if(cloud&&cloud.id!==recogTop){recogOverrideShown=true;recogRender();recogMismatch(cloud);}
+    else if(cloud&&cloud.id===recogTop){recogRender();
+      setText("msg",lang==="en"?"Lucky 🍀 I finally caught up with your eye.":RECOG_COPY.matchTitle+RECOG_COPY.matchBody);}
+    else{cloud=top;recogRender();redrawIfGenerated();
+      setText("msg",lang==="en"?("It looks most like "+top.en+". Tap another if you see it differently.")
+        :(RECOG_COPY.mismatchPrefix+top.name+"。点别的也可以。"));}
+    return true;
+  }catch(e){
+    if(req!==photoReqSeq)return false;
+    track("recog_fail",{reason:(e&&e.code)||(e&&e.message)||"error"});
+    setText("msg","");
+    recogFailModal(e&&e.code==="daily_cap"?"daily_cap":"fail");
+    return false;
+  }finally{if(req===photoReqSeq)recogPending=false;}
 }
 
 renderStrip();applyLang();
