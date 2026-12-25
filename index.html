@@ -163,7 +163,7 @@ const q=new URLSearchParams(location.search);
 let lang=q.get("lang")==="en"?"en":"zh";
 let cloud=CLOUDS.find(c=>c.id===q.get("c"))||null; // 不预选：没选就是没选，绝不默认积云（灰天误判同根，2026-12-20）
 let tpl=TEMPLATES.find(t=>t.id===q.get("t"))||TEMPLATES[0];
-let img=null, hasPhoto=false, sheetWanted=false, blobUrl="", blobPromise=null, generated=false, photoSeq=0, serialKey="", focalCache=null, sampleCache=null, veilRevealedFor="";
+let img=null, hasPhoto=false, sheetWanted=false, blobUrl="", blobPromise=null, generated=false, photoSeq=0, photoReqSeq=0, drawSeq=0, serialKey="", focalCache=null, sampleCache=null, veilRevealedFor="";
 const $=id=>document.getElementById(id);
 function setText(id,text){const el=$(id);if(el)el.textContent=text;}
 function track(ev,extra){
@@ -180,7 +180,7 @@ function recipeLink(from){
 }
 // 本地日期（不用 UTC，北京时间凌晨不差一天）
 function localDateStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function museum(){try{return JSON.parse(localStorage.getItem("syc_museum")||"{}");}catch(e){return{};}}
+function museum(){try{const v=JSON.parse(localStorage.getItem("syc_museum")||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:null;}catch(e){return null;}} // 读取失败返回null,禁止当空图鉴覆盖旧数据(copy小程序store.js 2026-12-24)
 function serialNo(){
   const ymd=localDateStr().replace(/-/g,"");
   let n=1;try{n=(+localStorage.getItem("syc_serial_"+ymd)||0)+1;localStorage.setItem("syc_serial_"+ymd,n);}catch(e){}
@@ -188,19 +188,21 @@ function serialNo(){
 }
 function fingerprint(){return [localDateStr(),cloud?cloud.id:"none",tpl.id,photoSeq,tpl.id==="card"?$("toName").value.trim():""].join("|");}
 function collect(){ // 示例天空不计已收，只有真照片才计
-  if(!hasPhoto||!cloud)return;
-  try{const m=museum();m[cloud.id]=localDateStr();localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){}
-  renderMuseum();
+  if(!hasPhoto||!cloud)return false;
+  const m=museum();if(!m){setText("msg",lang==="en"?"Couldn't save it. Try again.":"没收好，再试一次");return false;}
+  try{m[cloud.id]=localDateStr();localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){setText("msg",lang==="en"?"Couldn't save it. Try again.":"没收好，再试一次");return false;}
+  renderMuseum();return true;
 }
-function collectedIds(){const m=museum();return CLOUDS.filter(c=>m[c.id]).map(c=>c.id);}
+function collectedIds(){const m=museum();if(!m)return[];return CLOUDS.filter(c=>m[c.id]).map(c=>c.id);}
 // 删除/清空已收（copy 小程序 gallery.js/store.js 2026-12-22：误收无处删；文案原话）
 function removeCollected(id){
-  const m=museum(); if(!m[id])return true;
+  const m=museum(); if(!m)return false; if(!m[id])return true;
   delete m[id];
   try{localStorage.setItem("syc_museum",JSON.stringify(m));}catch(e){return false;}
   renderMuseum(); return true;
 }
 function clearCollected(){
+  if(!museum())return false; // 读取失败禁止清空,不覆盖旧数据(copy小程序store.js 2026-12-24)
   try{localStorage.removeItem("syc_museum");}catch(e){return false;}
   renderMuseum(); return true;
 }
@@ -279,6 +281,7 @@ function tearStub(){ // 出票瞬间借 B 撕票：逐格顿挫下沉（reduced-
 }
 // ---- 上传：点照片换图 / 拖拽 / 键盘 ----
 async function handleFile(f){
+  const req=++photoReqSeq; // 唯一会话守卫(copy小程序session.js 2026-12-24):旧解码迟到不得覆盖新照片
   const err=validateFile(f);
   if(err){setText("msg",fileErrorText(err));return false;}
   const url=URL.createObjectURL(f);
@@ -290,6 +293,7 @@ async function handleFile(f){
     if(!bmp){
       bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url;});
     }
+    if(req!==photoReqSeq){URL.revokeObjectURL(url);return false;}
     img=bmp;hasPhoto=true;photoSeq++;focalCache=null;sampleCache=null;
     cloud=null;generated=false;sheetWanted=false;veilRevealedFor=""; // 换图清云种，不沿用旧结果
     $("sheet").classList.remove("open");$("veil").style.display="none";
@@ -300,6 +304,7 @@ async function handleFile(f){
     return true;
   }catch(e){
     URL.revokeObjectURL(url);
+    if(req!==photoReqSeq)return false;
     setText("msg",fileErrorText("decode"));
     return false;
   }
@@ -496,12 +501,16 @@ function finishDraw(cv){
   if(sheetWanted)$("sheet").classList.add("open");
   generated=true;
   $("save").disabled=true;$("share").disabled=true;
+  const seq=++drawSeq; // 只保留最新票根+3秒超时(copy小程序ticket-service.js 2026-12-24:旧生成不污染新票面)
   blobPromise=new Promise(res=>{
+    let done=false;
+    const timer=setTimeout(()=>{if(done||seq!==drawSeq)return;done=true;$("save").disabled=false;$("share").disabled=false;setText("msg",lang==="en"?"The ticket took too long. Try again.":"票根生成超时，再试一次吧。");res("");},3000);
     try{cv.toBlob(b=>{
+      if(done||seq!==drawSeq)return;done=true;clearTimeout(timer);
       if(b){if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);}
       $("save").disabled=false;$("share").disabled=false;res(blobUrl);
     },"image/png");}
-    catch(e){$("save").disabled=false;$("share").disabled=false;res("");}
+    catch(e){if(done||seq!==drawSeq)return;done=true;clearTimeout(timer);$("save").disabled=false;$("share").disabled=false;res("");}
   });
 }
 async function ensureBlob(){
