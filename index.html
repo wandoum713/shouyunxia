@@ -824,10 +824,12 @@ function pixelStats(data){
 // 关时保持现自选流程零变化(隐私小字「照片不上传」);开时隐私小字自动切换为压缩副本口径。
 const RECOG_ENDPOINT="https://recognize-372148-10-1564795174.sh.run.tcloudbase.com/recognize";
 const RECOG_ENABLED=false; // 服务未部署,域名现在不通;健康检查通后主控打开,不要提前启用让用户次次撞失败弹窗
-const RECOG_TIMEOUT_MS=8000;
-let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false;
+const RECOG_TIMEOUT_MS=25000; // copy小程序utils/ai.js ownModelOnce timeout:25000;冷启动首请求慢,8秒必撞失败(2026-12-26对照)
+let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false,recogFailCount=0,recogFailReq=-1;
 function recogName(c){return lang==="en"?c.en:c.name;}
 function recogRender(){if(typeof renderStrip==="function"){renderStrip();renderStub();}else renderChips();}
+function recogPrewarm(){if(!RECOG_ENABLED)return;try{fetch(RECOG_ENDPOINT.replace(/\/recognize$/,"/health"),{method:"GET"}).catch(()=>{});}catch(e){}} // copy小程序home.js首页预热:选图期间唤醒冷启动实例;开关关零请求
+recogPrewarm();
 function recogShowModal(title,body,buttons){ // 只弹一窗:已开则换内容,不叠窗
   const m=$("recogModal");if(!m)return;
   setText("recogTitle",title);setText("recogBody",body);
@@ -839,19 +841,24 @@ function recogShowModal(title,body,buttons){ // 只弹一窗:已开则换内容,
   m.classList.add("open");recogModalOpen=true;
 }
 function recogCloseModal(){const m=$("recogModal");if(m)m.classList.remove("open");recogModalOpen=false;}
-function recogFailModal(kind){ // 失败只弹一次+自选出口,不清图不卡死(lee 口径)
+function recogFailModal(kind,req){ // 失败两档 copy小程序closeup.js(lee 2026-12-25真机定版):第一次没认出来给再试/换一张,同图第二次眼力不济直接自己选;只弹一窗不清图
   const en=lang==="en";
-  if(kind==="daily_cap"){ // 网页每日封顶200,超限429 daily_cap
+  if(kind==="daily_cap"){ // 网页每日封顶200,超限429 daily_cap;小程序daily_cap落unclear给自己选
     recogShowModal(en?"So many clouds today 🌀":"今天认云的人有点多🌀",
       en?"I need a little rest. Pick the cloud it looks like most this time.":"我先歇一会儿。这次就请你选最像的那朵云吧。",
       [{label:en?"Pick the closest cloud":"选最像的那朵云",primary:true}]);
     return;
   }
-  let stats=null;try{stats=recogPixelStats();}catch(e){}
-  recogShowModal(en?"Oh no, I can't see this one clearly 🌀":RECOG_COPY.unclearTitle,
-    en?"The light is unclear, I can't tell which cloud it is. Pick the cloud it looks like most this time."
-      :unclearReason(stats)+RECOG_COPY.unclearTail,
-    [{label:en?"Pick the closest cloud":"选最像的那朵云",primary:true}]);
+  if(recogFailCount>=2){
+    recogShowModal(en?"Oh no, my eyes aren't up to this one":"哎呀，AI眼力不济",
+      en?"Please pick it yourself this time.":"辛苦这次自己选吧。",
+      [{label:en?"Pick it myself":"自己选",primary:true},
+       {label:en?"Another photo":"换一张",fn:()=>$("file").click()}]);
+    return;
+  }
+  recogShowModal(en?"Didn't recognize it just now":"刚才没认出来","",
+    [{label:en?"Try again":"再试一次",primary:true,fn:()=>maybeRecognize(req)},
+     {label:en?"Another photo":"换一张",fn:()=>$("file").click()}]);
 }
 function recogMismatch(userCloud){ // 改选走不一致文案(copy 小程序 pick.js confirm)
   const top=CLOUDS.find(c=>c.id===recogTop);if(!top)return;
@@ -874,13 +881,13 @@ function recogPixelStats(){ // 64x64 抽样,阈值 copy inference.js
   const ctx=cv.getContext("2d");ctx.drawImage(img,0,0,64,64);
   return pixelStats(ctx.getImageData(0,0,64,64).data);
 }
-function recogImageBase64(){ // 压缩副本:最长边1024,JPEG;原图只在本机做票根不上传
+function recogImageBase64(){ // 压缩副本:最长边640 JPEG q70,copy小程序ai.js ownModelOnce makeRecognizeCopy(path,640,70);原图只在本机做票根不上传
   const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
-  const s=Math.min(1,1024/Math.max(w,h));
+  const s=Math.min(1,640/Math.max(w,h));
   const cv=document.createElement("canvas");
   cv.width=Math.max(1,Math.round(w*s));cv.height=Math.max(1,Math.round(h*s));
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-  const url=cv.toDataURL("image/jpeg",0.82);
+  const url=cv.toDataURL("image/jpeg",0.70);
   return url.slice(url.indexOf(",")+1);
 }
 async function recogFetch(b64){
@@ -904,8 +911,9 @@ async function recogFetch(b64){
 async function maybeRecognize(req){
   if(!RECOG_ENABLED)return false; // 开关关:零变化,不发请求不弹窗
   recogTop=null;recogAlts=[];recogOverrideShown=false;recogPending=true;
+  if(req!==recogFailReq){recogFailReq=req;recogFailCount=0;} // 同图重试不重置失败计数(copy closeup.js _failPhoto)
   track("recog_start");
-  setText("msg",lang==="en"?"Checking this cloud for you…":RECOG_COPY.confirmToast); // 识别中提示 copy 飙云确认原话
+  setText("msg",lang==="en"?"AI is identifying…":"AI 加速辨认中…"); // 等待文案 copy小程序closeup.js(lee 2026-12-25定只写这一句)
   try{
     const data=await recogFetch(recogImageBase64());
     if(req!==photoReqSeq)return false; // 旧照片迟到结果不覆盖新照片
@@ -915,7 +923,7 @@ async function maybeRecognize(req){
     let stats=null;try{stats=recogPixelStats();}catch(e){}
     const down=greyDowngrade(cands[0],stats); // 灰天降权 copy pick.js
     if(down.id!==cands[0].id)cands=[down].concat(cands.filter(c=>c.id!==down.id));
-    recogTop=cands[0].id;recogAlts=cands.slice(1,3).map(c=>c.id);
+    recogTop=cands[0].id;recogAlts=[]; // 认出来只有一个结论(lee 2026-12-25定版):不展示Top2/3候选,自己选入口就是选云区
     const top=CLOUDS.find(c=>c.id===recogTop);
     track("recog_done",{top:recogTop});
     if(cloud&&cloud.id!==recogTop){recogOverrideShown=true;recogRender();recogMismatch(cloud);}
@@ -929,7 +937,8 @@ async function maybeRecognize(req){
     if(req!==photoReqSeq)return false;
     track("recog_fail",{reason:(e&&e.code)||(e&&e.message)||"error"});
     setText("msg","");
-    recogFailModal(e&&e.code==="daily_cap"?"daily_cap":"fail");
+    if(!(e&&e.code==="daily_cap"))recogFailCount++;
+    recogFailModal(e&&e.code==="daily_cap"?"daily_cap":"fail",req);
     return false;
   }finally{if(req===photoReqSeq)recogPending=false;}
 }
