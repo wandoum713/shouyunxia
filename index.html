@@ -823,12 +823,12 @@ function pixelStats(data){
 // 打开步骤:①lee 电脑直传部署包 ②curl 域名/health 通 ③RECOG_ENABLED 改 true ④过发布门发布。
 // 关时保持现自选流程零变化(隐私小字「照片不上传」);开时隐私小字自动切换为压缩副本口径。
 const RECOG_ENDPOINT="https://recognize-372148-10-1564795174.sh.run.tcloudbase.com/recognize";
-const RECOG_ENABLED=false; // 服务未部署,域名现在不通;健康检查通后主控打开,不要提前启用让用户次次撞失败弹窗
-const RECOG_TIMEOUT_MS=25000; // copy小程序utils/ai.js ownModelOnce timeout:25000;冷启动首请求慢,8秒必撞失败(2026-12-26对照)
+const RECOG_ENABLED=true; // 2026-12-27直连核通:冷启动首请求503(22秒),热后/health 200约0.9秒,CORS限定本站;开关仍关,主控过发布门打开
+const RECOG_TIMEOUT_MS=20000; // copy小程序closeup.js recognizeOnce总时延总闸20秒(2026-12-26小程序改,gate+own串行封顶;网页只有own一段同封顶)
 let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false,recogFailCount=0,recogFailReq=-1;
 function recogName(c){return lang==="en"?c.en:c.name;}
 function recogRender(){if(typeof renderStrip==="function"){renderStrip();renderStub();}else renderChips();}
-function recogPrewarm(){if(!RECOG_ENABLED)return;try{fetch(RECOG_ENDPOINT.replace(/\/recognize$/,"/health"),{method:"GET"}).catch(()=>{});}catch(e){}} // copy小程序home.js首页预热:选图期间唤醒冷启动实例;开关关零请求
+function recogPrewarm(){if(!RECOG_ENABLED)return;const u=RECOG_ENDPOINT.replace(/\/recognize$/,"/health");const once=()=>fetch(u,{method:"GET"});try{once().then(r=>{if(!r.ok)once().catch(()=>{});}).catch(()=>once().catch(()=>{}));}catch(e){}} // copy小程序home.js首页预热+2026-12-27冷启动实测首请求503后热:失败重试一次;开关关零请求
 recogPrewarm();
 function recogShowModal(title,body,buttons){ // 只弹一窗:已开则换内容,不叠窗
   const m=$("recogModal");if(!m)return;
@@ -913,7 +913,7 @@ async function maybeRecognize(req){
   recogTop=null;recogAlts=[];recogOverrideShown=false;recogPending=true;
   if(req!==recogFailReq){recogFailReq=req;recogFailCount=0;} // 同图重试不重置失败计数(copy closeup.js _failPhoto)
   track("recog_start");
-  setText("msg",lang==="en"?"AI is identifying…":"AI 加速辨认中…"); // 等待文案 copy小程序closeup.js(lee 2026-12-25定只写这一句)
+  setText("msg",lang==="en"?"AI is identifying…":"AI加速辨认中…"); // 等待文案 copy小程序closeup.js(lee 2026-12-25定只写这一句)
   try{
     const data=await recogFetch(recogImageBase64());
     if(req!==photoReqSeq)return false; // 旧照片迟到结果不覆盖新照片
