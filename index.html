@@ -823,9 +823,9 @@ function pixelStats(data){
 // 打开步骤:①lee 电脑直传部署包 ②curl 域名/health 通 ③RECOG_ENABLED 改 true ④过发布门发布。
 // 关时保持现自选流程零变化(隐私小字「照片不上传」);开时隐私小字自动切换为压缩副本口径。
 const RECOG_ENDPOINT="https://recognize-372148-10-1564795174.sh.run.tcloudbase.com/recognize";
-const RECOG_ENABLED=true; // 2026-12-27直连核通:冷启动首请求503(22秒),热后/health 200约0.9秒,CORS限定本站;开关仍关,主控过发布门打开
+const RECOG_ENABLED=true; // 2026-12-27直连核通:冷启动首请求503(22秒),热后/health 200约0.9秒,CORS限定本站;已打开
 const RECOG_TIMEOUT_MS=20000; // copy小程序closeup.js recognizeOnce总时延总闸20秒(2026-12-26小程序改,gate+own串行封顶;网页只有own一段同封顶)
-let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false,recogFailCount=0,recogFailReq=-1;
+let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false,recogFailCount=0,recogFailReq=-1,recogAutoRetriedReq=-1;
 function recogName(c){return lang==="en"?c.en:c.name;}
 function recogRender(){if(typeof renderStrip==="function"){renderStrip();renderStub();}else renderChips();}
 function recogPrewarm(){if(!RECOG_ENABLED)return;const u=RECOG_ENDPOINT.replace(/\/recognize$/,"/health");const once=()=>fetch(u,{method:"GET"});try{once().then(r=>{if(!r.ok)once().catch(()=>{});}).catch(()=>once().catch(()=>{}));}catch(e){}} // copy小程序home.js首页预热+2026-12-27冷启动实测首请求503后热:失败重试一次;开关关零请求
@@ -902,10 +902,17 @@ async function recogFetch(b64){
       new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),RECOG_TIMEOUT_MS))]);
     let data=null;try{data=await res.json();}catch(e){}
     if(!res.ok||!data||data.ok===false){
-      const err=new Error((data&&data.error)||("http_"+res.status));
-      err.code=(data&&data.error)||"";throw err;
+      // copy小程序utils/ai.js:429=daily_cap、5xx=cold_start_503、其余无有效结果=own_model_failed
+      const code=res.status===429?"daily_cap":(res.status>=500?"cold_start_503":"own_model_failed");
+      const err=new Error(code);err.code=code;throw err;
     }
     return data;
+  }catch(e){
+    if(e&&e.code)throw e;
+    // copy小程序utils/ai.js fail映射:timeout原样、含503归cold_start_503、其余网络失败归own_model_failed
+    const msg=(e&&e.message)||"";
+    const code=msg==="timeout"?"timeout":(/503/.test(msg)?"cold_start_503":"own_model_failed");
+    const err=new Error(code);err.code=code;throw err;
   }finally{clearTimeout(timer);}
 }
 async function maybeRecognize(req){
@@ -919,7 +926,7 @@ async function maybeRecognize(req){
     if(req!==photoReqSeq)return false; // 旧照片迟到结果不覆盖新照片
     let cands=(data.candidates||[]).filter(c=>c&&CLOUDS.some(x=>x.id===c.id));
     const seen=new Set();cands=cands.filter(c=>!seen.has(c.id)&&seen.add(c.id));
-    if(!cands.length)throw new Error("no_candidates");
+    if(!cands.length){const err=new Error("own_model_failed");err.code="own_model_failed";throw err;} // copy小程序utils/ai.js无候选归own_model_failed
     let stats=null;try{stats=recogPixelStats();}catch(e){}
     const down=greyDowngrade(cands[0],stats); // 灰天降权 copy pick.js
     if(down.id!==cands[0].id)cands=[down].concat(cands.filter(c=>c.id!==down.id));
@@ -935,10 +942,16 @@ async function maybeRecognize(req){
     return true;
   }catch(e){
     if(req!==photoReqSeq)return false;
-    track("recog_fail",{reason:(e&&e.code)||(e&&e.message)||"error"});
+    const code=(e&&e.code)||(e&&e.message)||"error";
+    // copy小程序closeup.js:冷启动首失败(timeout/cold_start_503/own_model_failed)自动重试一次,不弹窗、不计失败档,等待文案保持「AI加速辨认中…」;同一张图只自动重试一次
+    if(/^(timeout|cold_start_503|own_model_failed)$/.test(code)&&recogAutoRetriedReq!==req){
+      recogAutoRetriedReq=req;track("recog_auto_retry",{reason:code});
+      return maybeRecognize(req);
+    }
+    track("recog_fail",{reason:code});
     setText("msg","");
-    if(!(e&&e.code==="daily_cap"))recogFailCount++;
-    recogFailModal(e&&e.code==="daily_cap"?"daily_cap":"fail",req);
+    if(code!=="daily_cap")recogFailCount++;
+    recogFailModal(code==="daily_cap"?"daily_cap":"fail",req);
     return false;
   }finally{if(req===photoReqSeq)recogPending=false;}
 }
