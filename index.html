@@ -828,7 +828,7 @@ const RECOG_TIMEOUT_MS=20000; // copy小程序closeup.js recognizeOnce总时延�
 let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false,recogFailCount=0,recogFailReq=-1,recogAutoRetriedReq=-1;
 function recogName(c){return lang==="en"?c.en:c.name;}
 function recogRender(){if(typeof renderStrip==="function"){renderStrip();renderStub();}else renderChips();}
-function recogPrewarm(){if(!RECOG_ENABLED)return;const u=RECOG_ENDPOINT.replace(/\/recognize$/,"/health");const once=()=>fetch(u,{method:"GET"});try{once().then(r=>{if(!r.ok)once().catch(()=>{});}).catch(()=>once().catch(()=>{}));}catch(e){}} // copy小程序home.js首页预热+2026-12-27冷启动实测首请求503后热:失败重试一次;开关关零请求
+function recogPrewarm(){if(!RECOG_ENABLED)return;const u=RECOG_ENDPOINT.replace(/\/recognize$/,"/health");let n=0;const once=()=>{n++;fetch(u,{method:"GET"}).then(r=>{if(!r.ok&&n<3)once();}).catch(()=>{if(n<3)once();});};try{once();}catch(e){}} // copy小程序home.js首页预热;2026-12-28冷启动实测超时/503/超时/503后才200,重试一次不够,最多3次成功即停;开关关零请求
 recogPrewarm();
 function recogShowModal(title,body,buttons){ // 只弹一窗:已开则换内容,不叠窗
   const m=$("recogModal");if(!m)return;
