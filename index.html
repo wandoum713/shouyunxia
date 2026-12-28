@@ -828,7 +828,7 @@ const RECOG_TIMEOUT_MS=20000; // copy小程序closeup.js recognizeOnce总时延�
 let recogTop=null,recogAlts=[],recogPending=false,recogOverrideShown=false,recogModalOpen=false,recogFailCount=0,recogFailReq=-1,recogAutoRetriedReq=-1;
 function recogName(c){return lang==="en"?c.en:c.name;}
 function recogRender(){if(typeof renderStrip==="function"){renderStrip();renderStub();}else renderChips();}
-function recogPrewarm(){if(!RECOG_ENABLED)return;const u=RECOG_ENDPOINT.replace(/\/recognize$/,"/health");let n=0;const once=()=>{n++;fetch(u,{method:"GET"}).then(r=>{if(!r.ok&&n<3)once();}).catch(()=>{if(n<3)once();});};try{once();}catch(e){}} // copy小程序home.js首页预热;2026-12-28冷启动实测超时/503/超时/503后才200,重试一次不够,最多3次成功即停;开关关零请求
+function recogPrewarm(){if(!RECOG_ENABLED)return;const u=RECOG_ENDPOINT.replace(/\/recognize$/,"/health");let n=0;const once=()=>{n++;const ctrl=(typeof AbortController!=="undefined")?new AbortController():null;const timer=setTimeout(()=>{if(ctrl)ctrl.abort();},20000);Promise.race([fetch(u,{method:"GET",signal:ctrl?ctrl.signal:undefined}),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),20000))]).then(r=>{clearTimeout(timer);if(r&&r.status>=500&&n<4)once();}).catch(()=>{clearTimeout(timer);if(n<4)once();});};try{once();}catch(e){}} // copy小程序home.js首页预热(2026-12-28):冷启动首请求可能503/超时,首请求+最多重试3次,每次timeout 20秒,成功即停,仍失败静默;开关关零请求
 recogPrewarm();
 function recogShowModal(title,body,buttons){ // 只弹一窗:已开则换内容,不叠窗
   const m=$("recogModal");if(!m)return;
@@ -890,20 +890,22 @@ function recogImageBase64(){ // 压缩副本:最长边640 JPEG q70,copy小程序
   const url=cv.toDataURL("image/jpeg",0.70);
   return url.slice(url.indexOf(",")+1);
 }
-async function recogFetch(b64){
+async function recogFetch(b64,timeoutMs){
+  const budget=Math.max(0,timeoutMs==null?RECOG_TIMEOUT_MS:timeoutMs);
   const ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
-  const timer=setTimeout(()=>{if(ctrl)ctrl.abort();},RECOG_TIMEOUT_MS);
+  const timer=setTimeout(()=>{if(ctrl)ctrl.abort();},budget);
   try{
     const res=await Promise.race([
       fetch(RECOG_ENDPOINT,{method:"POST",
         headers:{"Content-Type":"application/json","X-Client-Source":"web"},
         body:JSON.stringify({image_base64:b64}),
         signal:ctrl?ctrl.signal:undefined}),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),RECOG_TIMEOUT_MS))]);
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),budget))]);
     let data=null;try{data=await res.json();}catch(e){}
     if(!res.ok||!data||data.ok===false){
-      // copy小程序utils/ai.js:429=daily_cap、5xx=cold_start_503、其余无有效结果=own_model_failed
-      const code=res.status===429?"daily_cap":(res.status>=500?"cold_start_503":"own_model_failed");
+      // copy小程序utils/ai.js(2026-12-28):429=daily_cap;只认网关冷启动503(无应用JSON)标cold_start_503可重试,应用5xx(含503 JSON)及其余状态码是确定性错误own_model_failed不重试
+      const isAppJson=data&&typeof data==="object";
+      const code=res.status===429?"daily_cap":((res.status===503&&!isAppJson)?"cold_start_503":"own_model_failed");
       const err=new Error(code);err.code=code;throw err;
     }
     return data;
@@ -915,14 +917,15 @@ async function recogFetch(b64){
     const err=new Error(code);err.code=code;throw err;
   }finally{clearTimeout(timer);}
 }
-async function maybeRecognize(req){
+async function maybeRecognize(req,startedAt){
+  const started=startedAt||Date.now(); // 总闸20秒封顶首轮+自动重试全程(copy closeup.js)
   if(!RECOG_ENABLED)return false; // 开关关:零变化,不发请求不弹窗
   recogTop=null;recogAlts=[];recogOverrideShown=false;recogPending=true;
   if(req!==recogFailReq){recogFailReq=req;recogFailCount=0;} // 同图重试不重置失败计数(copy closeup.js _failPhoto)
   track("recog_start");
   setText("msg",lang==="en"?"AI is identifying…":"AI加速辨认中…"); // 等待文案 copy小程序closeup.js(lee 2026-12-25定只写这一句)
   try{
-    const data=await recogFetch(recogImageBase64());
+    const data=await recogFetch(recogImageBase64(),RECOG_TIMEOUT_MS-(Date.now()-started));
     if(req!==photoReqSeq)return false; // 旧照片迟到结果不覆盖新照片
     let cands=(data.candidates||[]).filter(c=>c&&CLOUDS.some(x=>x.id===c.id));
     const seen=new Set();cands=cands.filter(c=>!seen.has(c.id)&&seen.add(c.id));
@@ -943,10 +946,11 @@ async function maybeRecognize(req){
   }catch(e){
     if(req!==photoReqSeq)return false;
     const code=(e&&e.code)||(e&&e.message)||"error";
-    // copy小程序closeup.js:冷启动首失败(timeout/cold_start_503/own_model_failed)自动重试一次,不弹窗、不计失败档,等待文案保持「AI加速辨认中…」;同一张图只自动重试一次
-    if(/^(timeout|cold_start_503|own_model_failed)$/.test(code)&&recogAutoRetriedReq!==req){
+    // copy小程序closeup.js(2026-12-27/28):仅瞬时失败(网关冷启动503/未耗尽预算的超时)自动重试一次,确定性错误own_model_failed不重试;不弹窗、不计失败档,等待文案保持「AI加速辨认中…」;重试预算=总闸20秒减首轮已耗时,剩余不足1秒不再重试;同一张图只自动重试一次
+    const retryBudget=RECOG_TIMEOUT_MS-(Date.now()-started);
+    if((code==="cold_start_503"||code==="timeout")&&retryBudget>=1000&&recogAutoRetriedReq!==req){
       recogAutoRetriedReq=req;track("recog_auto_retry",{reason:code});
-      return maybeRecognize(req);
+      return maybeRecognize(req,started);
     }
     track("recog_fail",{reason:code});
     setText("msg","");
