@@ -120,7 +120,7 @@ body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-ser
 <body>
 <div id="bgWrap" role="button" tabindex="0" aria-label="选一张你拍的天空照片"><img id="bg" alt=""></div>
 <div class="scrim top"></div><div class="scrim bot"></div>
-<p id="tagline">上传你拍的天空，认一认这是什么云，生成一张属于今天的云票根。</p>
+<p id="tagline">上传你拍的天空，选最像的那朵云，生成一张属于今天的云票根。</p>
 <button id="langBtn">EN</button>
 <div id="strip" role="group" aria-label="选最像的一朵"></div>
 <p id="msg" role="status"></p>
@@ -352,7 +352,7 @@ function applyLang(){
   const md=document.querySelector('meta[name="description"]');
   if(md)md.setAttribute("content",RECOG_ENABLED?(en?"Upload a sky photo, keep today. A compressed copy is sent for recognition and not kept; your original stays on your device.":"上传你拍的天空，收下今天。识别时上传压缩副本，识别后不留存；原图只在本机做票根。"):(en?"Upload a sky photo, pick the closest cloud, keep today. Your photo is never uploaded.":"上传你拍的天空，选最像的云，收下今天。照片不上传。"));
   setText("langBtn",en?"中文":"EN");
-  setText("tagline",en?"Upload a sky you photographed, see what cloud it is, and make a cloud ticket for today.":ZH_TAGLINE);
+  setText("tagline",en?"Upload a sky you photographed, pick the cloud it looks like most, and make a cloud ticket for today.":ZH_TAGLINE);
   setText("aiProbe",en?"Later, suggest 3 likely clouds first?":"以后，先帮你挑 3 个最像的？");
   setText("priceProbe",en?"More styles coming, see prices":"以后更多样子，看看价格");
   setText("credit",RECOG_ENABLED?(en?"A compressed copy is sent for recognition and not kept; your original stays on your device · Cloud photos: Wikimedia Commons (CC0/PD/CC BY) · Just cloud-watching; check official forecasts.":"识别时上传压缩副本，识别后不留存；原图只在本机做票根 · 选云图 Wikimedia Commons（CC0/PD/CC BY）· 只是看云，天气以官方预报为准。"):(en?"Your photo is never uploaded · Cloud photos: Wikimedia Commons (CC0/PD/CC BY) · Just cloud-watching; check official forecasts.":"照片不上传 · 选云图 Wikimedia Commons（CC0/PD/CC BY）· 只是看云，天气以官方预报为准。"));
