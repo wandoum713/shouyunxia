@@ -332,7 +332,7 @@ $("bgWrap").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$(
 document.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)handleFile(f);});
 $("file").onchange=e=>{const f=e.target.files[0];if(f)handleFile(f);e.target.value="";};
 let toTimer=null;
-$("toName").addEventListener("input",()=>{clearTimeout(toTimer);toTimer=setTimeout(redrawIfGenerated,300);});
+$("toName").addEventListener("input",()=>{clearTimeout(toTimer);toTimer=setTimeout(()=>{toTimer=null;redrawIfGenerated();},300);});
 $("gen").onclick=()=>generate();
 $("closeSheet").onclick=()=>{sheetWanted=false;$("sheet").classList.remove("open");};
 // ---- 票根条手势：左右滑换票式，向下拖撕票出票 ----
@@ -531,6 +531,8 @@ function finishDraw(cv){
   });
 }
 async function ensureBlob(){
+  // 对照小程序 share.js 未松手拦保存(2026-12-31):收件人刚输入、300ms防抖重绘未到时点保存/分享,不能存旧票根;先把待重绘刷掉再等新blob
+  if(toTimer){clearTimeout(toTimer);toTimer=null;redrawIfGenerated();}
   if(blobPromise)await blobPromise;
   if(!blobUrl&&generated){draw();await blobPromise;}
   return blobUrl;
