@@ -519,12 +519,13 @@ function finishDraw(cv){
   generated=true;
   $("save").disabled=true;$("share").disabled=true;
   const seq=++drawSeq; // 只保留最新票根+3秒超时(copy小程序ticket-service.js 2026-12-24:旧生成不污染新票面)
+  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl="";} // 新票根导出未成前旧blob作废:超时/空blob不存旧票根(copy小程序share.js导出超时归失败、未松手不拿旧票根 2027-01-01)
   blobPromise=new Promise(res=>{
     let done=false;
     const timer=setTimeout(()=>{if(done||seq!==drawSeq)return;done=true;$("save").disabled=false;$("share").disabled=false;setText("msg",lang==="en"?"The ticket took too long. Try again.":"票根生成超时，再试一次吧。");res("");},3000);
     try{cv.toBlob(b=>{
       if(done||seq!==drawSeq)return;done=true;clearTimeout(timer);
-      if(b){if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(b);}
+      if(b)blobUrl=URL.createObjectURL(b);
       $("save").disabled=false;$("share").disabled=false;res(blobUrl);
     },"image/png");}
     catch(e){if(done||seq!==drawSeq)return;done=true;clearTimeout(timer);$("save").disabled=false;$("share").disabled=false;res("");}
